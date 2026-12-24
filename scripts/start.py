@@ -14,6 +14,7 @@
     --no-install          缺少依赖 / 虚拟环境时只提示、不自动安装
     --rebuild-frontend    强制重新构建前端（npm run build）
     --no-model-download   缺少向量模型时不自动下载
+    --no-seed             首次启动不自动导入 seed/ 演示语料
 """
 from __future__ import annotations
 
@@ -118,6 +119,26 @@ def ensure_frontend(rebuild: bool) -> None:
     log("前端构建完成")
 
 
+def check_python() -> None:
+    """启动前检查 Python 版本，给出明确提示而不是让依赖安装莫名失败。"""
+    v = sys.version_info
+    if v < (3, 10):
+        die(f"当前 Python 版本为 {v.major}.{v.minor}，本软件需要 Python 3.10 及以上（推荐 3.12+），请升级后重试")
+    if v < (3, 12):
+        log(f"提示：当前 Python 为 {v.major}.{v.minor}（推荐 3.12+）；若依赖安装失败，请升级 Python 后重试")
+
+
+def seed_demo(py: Path) -> None:
+    """知识库为空时把 seed/ 下演示语料自动入库，让首次运行打开即可提问。"""
+    env = os.environ.copy()
+    env["PYTHONIOENCODING"] = "utf-8"
+    env["PYTHONUTF8"] = "1"
+    log("检查知识库：若为空，自动导入 seed/ 演示语料 ...")
+    r = subprocess.run([str(py), str(ROOT / "scripts" / "init_demo.py")], env=env)
+    if r.returncode != 0:
+        log("提示：演示语料导入未完成（不影响启动，可稍后在「知识库管理」页手动上传 seed/ 下的文件）")
+
+
 def health(host: str, port: int, timeout: float = 1.5) -> dict | None:
     try:
         with urllib.request.urlopen(f"http://{host}:{port}/api/health", timeout=timeout) as resp:
@@ -148,7 +169,10 @@ def main() -> int:
     parser.add_argument("--no-install", action="store_true")
     parser.add_argument("--rebuild-frontend", action="store_true")
     parser.add_argument("--no-model-download", action="store_true")
+    parser.add_argument("--no-seed", action="store_true", help="首次启动不自动导入 seed/ 演示语料")
     args = parser.parse_args()
+
+    check_python()
 
     host = args.host
     probe_host = "127.0.0.1" if host in ("0.0.0.0", "::") else host
@@ -163,12 +187,19 @@ def main() -> int:
             webbrowser.open(url)
         return 0
     if port_in_use(probe_host, args.port):
-        die(f"端口 {args.port} 已被其他程序占用，请换一个端口，例如：python scripts/start.py --port 8001")
+        alt = next((p for p in range(args.port + 1, args.port + 11) if not port_in_use(probe_host, p)), None)
+        if alt is None:
+            die(f"端口 {args.port}–{args.port + 10} 均被占用，请换一个端口，例如：python scripts/start.py --port 9000")
+        log(f"端口 {args.port} 已被其他程序占用，自动改用端口 {alt}")
+        args.port = alt
+        url = f"http://{probe_host}:{args.port}/"
 
     py = ensure_venv(args.no_install)
     ensure_deps(py, args.no_install)
     ensure_model(py, not args.no_model_download)
     ensure_frontend(args.rebuild_frontend)
+    if not args.no_seed:
+        seed_demo(py)
 
     env = os.environ.copy()
     env["PYTHONIOENCODING"] = "utf-8"
