@@ -1,0 +1,13 @@
+{
+  "name": "jzw-desk",
+  "productName": "JZwDesk",
+  "version": "1.0.0",
+  "description": "金沙江流域特有鱼类保护智能知识库 桌面版",
+  "main": "main.js",
+  "private": true,
+  "author": "JZw",
+  "devDependencies": {
+    "electron": "45.8.2",
+    "rcedit": "5.0.1"
+  }
+}

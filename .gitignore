@@ -21,6 +21,14 @@ JZw-submit.zip
 # 临时截图
 .tmp_*.png
 
+# 桌面版（Electron + PyInstaller）构建产物与依赖
+desktop/build/
+desktop/release/
+desktop/release_old_*/
+desktop/release_*.zip
+desktop/electron/node_modules/
+desktop/electron/package-lock.json
+
 # 环境变量（只提交 .env.example）
 .env
 .env.local

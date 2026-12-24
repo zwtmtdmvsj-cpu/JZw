@@ -38,6 +38,8 @@ EXCLUDE_DIRS = {
     "vector_db",
     "uploads",
     ".workbuddy",
+    "build",  # desktop/build（PyInstaller 中间产物）
+    "release",  # desktop/release（桌面版便携文件夹，体积约 780 MB，单独分发）
 }
 
 # 文件名精确匹配排除

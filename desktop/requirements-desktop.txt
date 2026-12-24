@@ -1,0 +1,4 @@
+# 桌面版构建依赖（在项目 .venv 中安装）
+# pip install -r desktop/requirements-desktop.txt -i https://mirrors.aliyun.com/pypi/simple/
+pyinstaller==6.22.3
+pillow==13.0.0

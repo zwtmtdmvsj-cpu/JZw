@@ -28,6 +28,7 @@ A lightweight, reproducible RAG knowledge base for endemic fish conservation in 
 - [x] 40 题评测集与消融表（`eval/`：BM25 / 向量 / 3 组混合权重对照 + 离线抽取式基线与真实大模型问答评测，报告见 `eval/results/retrieval_summary.md`）
 - [x] 零密钥离线演示模式（抽取式回答，无 Key 可用、大模型失败自动兜底）与一键启动脚本（`scripts/start.bat` / `start.sh`，单端口托管前端）
 - [x] 前端升级 iOS 液态玻璃主题（半透明毛玻璃面板 + 柔光背景色斑 + 胶囊控件），`frontend/dist` 随仓库提交、`scripts/package.py` 一键打提交包
+- [x] 桌面版（Electron 壳 + PyInstaller 打包后端，双击 `JZwDesk.exe` 即出现独立窗口，无需命令行与浏览器；源码在 `desktop/`）
 - [ ] 演示视频、技术文档
 
 > 状态说明：当前为可演示版本。后端已完成文档解析入库、向量/BM25 混合检索、大模型流式问答与零密钥离线抽取式演示回答；前端已完成问答页与知识库管理页，并由后端单端口托管（构建后直接访问 <http://127.0.0.1:8000/>）；评测方面已完成 40 题评测集、检索消融、离线基线与真实大模型问答评测（已用 DeepSeek 实测）。真实大模型问答需在 `.env` 配置可用的 `LLM_API_KEY`。
@@ -64,6 +65,7 @@ JZw/
 │   ├── ai-log/         # 每日 AI 协同日志（真实交互记录）
 │   └── prompts/        # 系统提示词版本快照
 ├── scripts/            # 启动脚本（start.py/bat/sh）、打包脚本（package.py）、模型下载与日志脚本
+├── desktop/            # 桌面版：Electron 壳（electron/）、PyInstaller 后端入口（backend_main.py）、构建脚本（build_desktop.py）、产物在 release/（不进仓库）
 ├── AGENTS.md           # 给 AI 编程工具的项目约束
 ├── .env.example        # 环境变量模板
 └── README.md
@@ -84,9 +86,9 @@ JZw/
 .venv\Scripts\python scripts\start.py        # macOS / Linux: bash scripts/start.sh
 ```
 
-脚本会自动完成：检查/创建 `.venv` 与依赖（缺失时用阿里云 pip 镜像安装）→ 下载向量模型（缺失时）→ 构建前端（`frontend/dist` 缺失时）→ 后台启动 uvicorn → 轮询 `/api/health` → 打开浏览器 <http://127.0.0.1:8000/>。若服务已在运行则直接打开页面；端口被占用会给出提示。
+脚本会自动完成：检查/创建 `.venv` 与依赖（缺失时用阿里云 pip 镜像安装）→ 下载向量模型（缺失时）→ 使用预构建前端（缺失时才构建）→ **知识库为空时自动导入 `seed/` 下 12 篇演示语料**（标签「演示语料」，已有文献则跳过）→ 后台启动 uvicorn → 轮询 `/api/health` → 打开浏览器 <http://127.0.0.1:8000/>。若服务已在运行则直接打开页面；默认端口被其他程序占用时会自动改用下一个空闲端口（8001–8010）；Python 版本低于 3.10 会直接给出中文提示。
 
-常用参数：`--host`、`--port`、`--no-browser`（不自动开浏览器）、`--no-install`（缺依赖不自动安装）、`--rebuild-frontend`（强制重新构建前端）、`--no-model-download`。
+常用参数：`--host`、`--port`、`--no-browser`（不自动开浏览器）、`--no-install`（缺依赖不自动安装）、`--rebuild-frontend`（强制重新构建前端）、`--no-model-download`、`--no-seed`（不自动导入演示语料）。
 
 > 界面采用 iOS「液态玻璃」视觉风格：柔光背景色斑上悬浮半透明毛玻璃面板，带模糊增饱和、顶部高光与细亮边，按钮/标签/输入框为胶囊形状；不支持 `backdrop-filter` 的旧浏览器会自动降级为实色白底。
 
@@ -100,6 +102,25 @@ JZw/
 
 - **在线模式**：`.env` 配置可用 `LLM_API_KEY` → 大模型流式问答；若大模型调用失败（余额不足、限流等）且 `DEMO_MODE=1`，自动降级为离线抽取式回答并在界面提示原因。
 - **零密钥离线演示模式**：未配置 `LLM_API_KEY` 且 `DEMO_MODE=1`（默认）→ 不调用任何大模型，直接从混合检索命中的原文片段中抽取最相关的 1–3 句（向量余弦相似度阈值 `DEMO_MIN_SIM=0.6`）并标注 `[n]` 来源；证据不足或检索为空时仍明确拒答。适合评委现场无网/无 Key 演示；它与在线模式共用同一套检索、证据卡与前端界面。
+
+### 桌面版（双击 exe 独立窗口运行，录演示视频推荐）
+
+成品在 `desktop/release/JZwDesk/`（便携文件夹，约 780 MB，不随 git 提交，本地构建产物）：
+
+```
+JZwDesk/
+  JZwDesk.exe            双击启动（已写入鱼形图标与版本信息）
+  使用说明.txt
+  resources/app/         Electron 主进程（main.js、splash.html、图标）
+  resources/jzw/         内置后端 JZwBackend.exe、bge-small-zh 模型、frontend/dist、seed 演示语料
+```
+
+运行行为：双击后先弹出磨砂启动画面 → 自动挑一个空闲端口拉起内置后端（等 `/api/health` 就绪，首次约 9 秒，含导入 12 篇演示语料）→ 主窗口（1380×900）直接加载页面；单实例锁（重复双击只激活已有窗口）；关闭窗口即结束后端进程。数据全部便携保存在 `JZwDesk/data/`（SQLite、上传文献、向量库、会话、`logs/desktop.log` 与 `logs/backend.log`），删掉 `data/` 可恢复初始状态；若 exe 所在目录不可写则退回 `%LOCALAPPDATA%\JZwDesk\data`。
+
+- 默认**离线演示模式**；把含 `LLM_API_KEY` 的 `.env` 放到 `JZwDesk.exe` 同目录（或 `data/.env`）后重新打开即在线模式（读取顺序：环境变量 > exe 同目录 `.env` > `data/.env`）。
+- 也可用环境变量 `JZW_DATA_DIR`（数据目录）、`JZW_AUTOCLOSE=<秒>`（冒烟测试自动退出并写 `DESKTOP_CHECK`）。
+- 重新构建（需已装 Python 依赖与 Node）：`.venv\Scripts\python desktop\build_desktop.py`（可选 `--skip-electron`、`--skip-backend`、`--zip` 生成 `desktop/release/JZwDesk-win64.zip`、`--skip-backend --skip-electron` 仅重新组装）。
+- 技术路线说明：原计划用 pywebview + PyInstaller，但本机 WebView2 导航挂起（`loaded` 事件 16 秒后仍拿不到 URL，`evaluate_js` 报 `Main window failed to start`），经排查无解后改用 **Electron 45 作壳 + PyInstaller 打包 FastAPI 后端**，实测可稳定打开；细节与踩坑见 `desktop/README.md`。
 
 ### 下载向量模型（首次必须，约 91 MB）
 
@@ -155,7 +176,7 @@ npm run dev
 - **智能问答**（`/`）：输入问题或点击示例问题，回答会流式输出并标注 `[n]` 引用，下方附带可展开原文的**证据卡**；检索不到依据时显示「资料不足 · 已拒答」。左侧可新建对话、回看或删除历史会话；底部可切换检索模式（混合 / 仅向量 / 仅 BM25）、Top-K 与标签过滤，生成中可随时「停止」。
 - **知识库管理**（`/knowledge`）：拖拽上传文献（PDF / DOCX / TXT / MD，≤20 MB）并打标签入库；查看文献列表、删除文献、重建索引；底部「检索测试」无需调用大模型即可查看混合检索召回片段与各路得分。
 - 开发模式下 Vite 已把 `/api` 代理到 `http://127.0.0.1:8000`，无需改后端地址；前端生产构建用 `npm run build`（产物在 `frontend/dist/`）。
-- 想快速体验：把 `seed/` 下的「自编演示语料」（12 篇，文中已注明非真实文献）在知识库管理页上传入库即可。
+- 想快速体验：一键启动首次运行时已自动把 `seed/` 下 12 篇自编演示语料入库（标签「演示语料」）；也可在知识库管理页继续上传自己的文献，或执行 `.venv\Scripts\python scripts\init_demo.py --force` 手动追加导入。
 
 ### 环境变量
 
@@ -198,7 +219,7 @@ npm run dev
 
 ## 七、路线图
 
-1. 文档解析与分块 → 2. Chroma 向量入库 → 3. 混合检索 → 4. 流式问答与引用 → 5. 前端 → 6. 评测集与消融 → 7. 一键启动与离线演示 → 8. 演示视频与技术文档
+1. 文档解析与分块 → 2. Chroma 向量入库 → 3. 混合检索 → 4. 流式问答与引用 → 5. 前端 → 6. 评测集与消融 → 7. 一键启动与离线演示 → 7.5 桌面版（Electron 壳，双击 exe 运行）→ 8. 演示视频与技术文档
 
 ## 八、声明
 
