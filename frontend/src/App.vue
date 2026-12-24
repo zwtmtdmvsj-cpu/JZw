@@ -1,5 +1,14 @@
 <template>
   <div class="app-shell">
+    <!-- 液态玻璃背景：柔光色斑 + 噪点，透过毛玻璃面板产生折射层次 -->
+    <div class="liquid-bg" aria-hidden="true">
+      <span class="blob blob-a"></span>
+      <span class="blob blob-b"></span>
+      <span class="blob blob-c"></span>
+      <span class="blob blob-d"></span>
+      <span class="glass-noise"></span>
+    </div>
+
     <aside class="sidebar">
       <div class="brand">
         <div class="brand-logo">

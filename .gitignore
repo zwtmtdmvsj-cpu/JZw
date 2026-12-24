@@ -9,7 +9,17 @@ env/
 node_modules/
 dist/
 build/
+# 例外：提交前端构建产物，评委只需 Python 即可运行（无需 Node）
+!frontend/dist/
+!frontend/dist/**
 *.local
+
+# 提交打包产物
+JZw-submit.zip
+*.zip
+
+# 临时截图
+.tmp_*.png
 
 # 环境变量（只提交 .env.example）
 .env

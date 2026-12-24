@@ -27,6 +27,7 @@ A lightweight, reproducible RAG knowledge base for endemic fish conservation in 
 - [x] Vue3 前端（问答页流式渲染 + 证据卡 + 会话侧栏；知识库管理页上传/删除/重建 + 检索测试）
 - [x] 40 题评测集与消融表（`eval/`：BM25 / 向量 / 3 组混合权重对照 + 离线抽取式基线与真实大模型问答评测，报告见 `eval/results/retrieval_summary.md`）
 - [x] 零密钥离线演示模式（抽取式回答，无 Key 可用、大模型失败自动兜底）与一键启动脚本（`scripts/start.bat` / `start.sh`，单端口托管前端）
+- [x] 前端升级 iOS 液态玻璃主题（半透明毛玻璃面板 + 柔光背景色斑 + 胶囊控件），`frontend/dist` 随仓库提交、`scripts/package.py` 一键打提交包
 - [ ] 演示视频、技术文档
 
 > 状态说明：当前为可演示版本。后端已完成文档解析入库、向量/BM25 混合检索、大模型流式问答与零密钥离线抽取式演示回答；前端已完成问答页与知识库管理页，并由后端单端口托管（构建后直接访问 <http://127.0.0.1:8000/>）；评测方面已完成 40 题评测集、检索消融、离线基线与真实大模型问答评测（已用 DeepSeek 实测）。真实大模型问答需在 `.env` 配置可用的 `LLM_API_KEY`。
@@ -62,7 +63,7 @@ JZw/
 ├── docs/
 │   ├── ai-log/         # 每日 AI 协同日志（真实交互记录）
 │   └── prompts/        # 系统提示词版本快照
-├── scripts/            # 日志与启动脚本
+├── scripts/            # 启动脚本（start.py/bat/sh）、打包脚本（package.py）、模型下载与日志脚本
 ├── AGENTS.md           # 给 AI 编程工具的项目约束
 ├── .env.example        # 环境变量模板
 └── README.md
@@ -72,9 +73,9 @@ JZw/
 
 ### 环境要求
 
-- Python 3.12 及以上（开发实测 3.13）
-- Node.js 20 LTS 及以上（前端阶段使用）
-- Git
+- Python 3.12 及以上（开发实测 3.13）——**运行必备**
+- Node.js 20 LTS 及以上——**仅前端开发或重新构建前端时需要**（`frontend/dist` 已随仓库提交，评委运行无需 Node）
+- Git——仅克隆仓库时需要
 
 ### 一键启动（推荐，Windows 双击或命令行）
 
@@ -87,6 +88,16 @@ JZw/
 
 常用参数：`--host`、`--port`、`--no-browser`（不自动开浏览器）、`--no-install`（缺依赖不自动安装）、`--rebuild-frontend`（强制重新构建前端）、`--no-model-download`。
 
+> 界面采用 iOS「液态玻璃」视觉风格：柔光背景色斑上悬浮半透明毛玻璃面板，带模糊增饱和、顶部高光与细亮边，按钮/标签/输入框为胶囊形状；不支持 `backdrop-filter` 的旧浏览器会自动降级为实色白底。
+
+### 打包提交（上传压缩包用）
+
+```powershell
+.venv\Scripts\python scripts\package.py      # 在项目根目录生成 JZw-submit.zip
+```
+
+压缩包包含源码、`README`/文档/评测报告/演示语料/启动脚本与**前端构建产物 `frontend/dist`**；排除 `.git`、`.venv`、`node_modules`、`data`、`models`、`.env` 及缓存文件。解压后双击 `scripts\start.bat` 即可启动（首次会自动装依赖、下模型，无需 Node）。
+
 - **在线模式**：`.env` 配置可用 `LLM_API_KEY` → 大模型流式问答；若大模型调用失败（余额不足、限流等）且 `DEMO_MODE=1`，自动降级为离线抽取式回答并在界面提示原因。
 - **零密钥离线演示模式**：未配置 `LLM_API_KEY` 且 `DEMO_MODE=1`（默认）→ 不调用任何大模型，直接从混合检索命中的原文片段中抽取最相关的 1–3 句（向量余弦相似度阈值 `DEMO_MIN_SIM=0.6`）并标注 `[n]` 来源；证据不足或检索为空时仍明确拒答。适合评委现场无网/无 Key 演示；它与在线模式共用同一套检索、证据卡与前端界面。
 
@@ -98,7 +109,7 @@ JZw/
 python scripts/download_model.py
 ```
 
-脚本会从 `https://hf-mirror.com` 下载 `bge-small-zh-v1.5` 的 `tokenizer.json` 与 `model.onnx` 到 `models/bge-small-zh-v1.5-onnx/`（已存在则跳过；也可用 `--mirror` 换源）。
+脚本会依次尝试 `hf-mirror.com` → `modelscope.cn` → `huggingface.co`，下载 `bge-small-zh-v1.5` 的 `tokenizer.json` 与 `model.onnx` 到 `models/bge-small-zh-v1.5-onnx/`（带浏览器 User-Agent、断点续传与重试；已存在则跳过；也可用 `--mirror` 指定单一镜像）。
 
 ### 启动后端
 
