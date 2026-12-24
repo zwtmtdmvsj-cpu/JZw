@@ -33,7 +33,7 @@ _TMP_DATA = tempfile.mkdtemp(prefix="jzw_eval_")
 os.environ["DATA_DIR"] = _TMP_DATA
 
 from app.config import settings  # noqa: E402
-from app.services import bm25, evaluation as ev, qa, retrieval, vector_store  # noqa: E402
+from app.services import bm25, evaluation as ev, extractive, qa, retrieval, vector_store  # noqa: E402
 from app.services.chunker import chunk_document  # noqa: E402
 from app.services.embedder import get_embedder  # noqa: E402
 from app.services.llm import LLMError  # noqa: E402
@@ -168,7 +168,64 @@ def run_retrieval_eval(questions: list[dict], top_k: int) -> dict:
     return per_config
 
 
-# ----------------------------------------------------------------------------- 大模型问答评测
+# ----------------------------------------------------------------------------- 问答评测（离线基线 / 大模型）
+def _qa_row(q: dict, answer: str, refused: bool, hits: list[dict]) -> dict:
+    markers = [int(m) for m in CITE_RE.findall(answer)]
+    sources = qa.extract_sources(answer, hits)
+    valid_refs = {s["ref"] for s in sources}
+    expected_refusal = bool(q.get("expected_refusal"))
+    keywords = q.get("answer_keywords_any") or []
+    return {
+        "id": q["id"],
+        "type": q["type"],
+        "expected_refusal": expected_refusal,
+        "refused": refused,
+        "refusal_correct": refused == expected_refusal,
+        "answer_keywords_hit": any(k in answer for k in keywords) if keywords else None,
+        "sources_count": len(sources),
+        "cite_markers": len(markers),
+        "invalid_cite_refs": sorted({m for m in markers if m not in valid_refs}),
+        "evidence_hit@5": bool(
+            any(ev.is_relevant(h, q.get("gold_docs"), q.get("gold_evidence_keywords")) for h in hits[:5])
+        ),
+        "answer_preview": answer[:180],
+    }
+
+
+def _qa_metrics(rows: list[dict]) -> dict:
+    answerable_rows = [r for r in rows if not r["expected_refusal"]]
+    refusal_rows = [r for r in rows if r["expected_refusal"]]
+    total_markers = sum(r["cite_markers"] for r in rows)
+    bad_markers = sum(len(r["invalid_cite_refs"]) for r in rows)
+
+    def rate(items: list[dict], key: str) -> float:
+        return round(sum(1 for r in items if r[key]) / len(items), 4) if items else 0.0
+
+    return {
+        "answerable_n": len(answerable_rows),
+        "refusal_n": len(refusal_rows),
+        "answer_keyword_rate": rate(answerable_rows, "answer_keywords_hit"),
+        "answered_with_citation_rate": round(
+            sum(1 for r in answerable_rows if r["sources_count"] > 0) / len(answerable_rows), 4
+        ) if answerable_rows else 0.0,
+        "false_refusal_rate": rate(answerable_rows, "refused"),
+        "refusal_accuracy": rate(refusal_rows, "refusal_correct"),
+        "citation_marker_total": total_markers,
+        "citation_marker_invalid": bad_markers,
+        "citation_valid_rate": round(1 - bad_markers / total_markers, 4) if total_markers else 0.0,
+    }
+
+
+def run_extractive_eval(questions: list[dict], top_k: int) -> dict:
+    """离线抽取式基线（零密钥演示模式）：固定 hybrid(0.5/0.5) 检索 + extractive.compose。"""
+    rows: list[dict] = []
+    for q in questions:
+        hits = retrieval.search(q["question"], top_k=top_k, mode="hybrid", vector_weight=0.5, bm25_weight=0.5)
+        result = extractive.compose(q["question"], hits)
+        rows.append(_qa_row(q, result["answer"], result["refused"], hits))
+    return {"status": "ok", "min_sim": settings.demo_min_sim, "metrics": _qa_metrics(rows), "rows": rows}
+
+
 def run_llm_eval(questions: list[dict], top_k: int) -> dict:
     """基于固定 hybrid(0.5/0.5) 检索结果调用大模型，评估答案关键词命中、引用与拒答。"""
     out: dict = {"status": "skipped", "reason": "", "metrics": None, "rows": []}
@@ -183,7 +240,6 @@ def run_llm_eval(questions: list[dict], top_k: int) -> dict:
         if not hits:
             answer = qa.REFUSAL_TEXT + "（未检索到相关资料）"
             refused = True
-            sources: list[dict] = []
         else:
             try:
                 answer = qa.complete(qa.build_messages(question, hits, []))
@@ -192,53 +248,12 @@ def run_llm_eval(questions: list[dict], top_k: int) -> dict:
                 out["reason"] = str(exc)
                 out["rows"] = rows
                 return out
-            sources = qa.extract_sources(answer, hits)
             refused = qa.is_refusal(answer)
-
-        markers = [int(m) for m in CITE_RE.findall(answer)]
-        valid_refs = {s["ref"] for s in sources}
-        expected_refusal = bool(q.get("expected_refusal"))
-        keywords = q.get("answer_keywords_any") or []
-        kw_hit = any(k in answer for k in keywords) if keywords else None
-        rows.append({
-            "id": q["id"],
-            "type": q["type"],
-            "expected_refusal": expected_refusal,
-            "refused": refused,
-            "refusal_correct": refused == expected_refusal,
-            "answer_keywords_hit": kw_hit,
-            "sources_count": len(sources),
-            "cite_markers": len(markers),
-            "invalid_cite_refs": sorted({m for m in markers if m not in valid_refs}),
-            "evidence_hit@5": bool(
-                any(ev.is_relevant(h, q.get("gold_docs"), q.get("gold_evidence_keywords")) for h in hits[:5])
-            ),
-            "answer_preview": answer[:180],
-        })
-
-    answerable_rows = [r for r in rows if not r["expected_refusal"]]
-    refusal_rows = [r for r in rows if r["expected_refusal"]]
-    total_markers = sum(r["cite_markers"] for r in rows)
-    bad_markers = sum(len(r["invalid_cite_refs"]) for r in rows)
-
-    def rate(items: list[dict], key: str) -> float:
-        return round(sum(1 for r in items if r[key]) / len(items), 4) if items else 0.0
+        rows.append(_qa_row(q, answer, refused, hits))
 
     out["status"] = "ok"
     out["rows"] = rows
-    out["metrics"] = {
-        "answerable_n": len(answerable_rows),
-        "refusal_n": len(refusal_rows),
-        "answer_keyword_rate": rate(answerable_rows, "answer_keywords_hit"),
-        "answered_with_citation_rate": round(
-            sum(1 for r in answerable_rows if r["sources_count"] > 0) / len(answerable_rows), 4
-        ) if answerable_rows else 0.0,
-        "false_refusal_rate": rate(answerable_rows, "refused"),
-        "refusal_accuracy": rate(refusal_rows, "refusal_correct"),
-        "citation_marker_total": total_markers,
-        "citation_marker_invalid": bad_markers,
-        "citation_valid_rate": round(1 - bad_markers / total_markers, 4) if total_markers else 0.0,
-    }
+    out["metrics"] = _qa_metrics(rows)
     return out
 
 
@@ -256,7 +271,7 @@ def _display_path(p: Path) -> str:
 
 
 def render_markdown(meta: dict, corpus_docs: list[dict], skipped: list[dict],
-                    questions: list[dict], per_config: dict, llm_eval: dict) -> str:
+                    questions: list[dict], per_config: dict, extractive_eval: dict, llm_eval: dict) -> str:
     answerable = [q for q in questions if not q.get("expected_refusal")]
     refusal = [q for q in questions if q.get("expected_refusal")]
     type_counts: dict[str, int] = {}
@@ -275,7 +290,7 @@ def render_markdown(meta: dict, corpus_docs: list[dict], skipped: list[dict],
     lines.append(f"- 语料：`{meta['corpus']}`，共 **{len(corpus_docs)} 篇文档 / {chunk_total} 个可检索片段**（分块 chunk_size={meta['chunk_size']}，overlap={meta['chunk_overlap']}）")
     if skipped:
         lines.append(f"- 因解析失败被跳过的文件：{', '.join(s['filename'] + '（' + s['reason'] + '）' for s in skipped)}")
-    lines.append(f"- 评测集：`{meta['questions']}`，共 **{len(questions)} 题** = {len(answerable)} 道可答题（{'、'.join(f'{k} {v} 题' for k, v in type_counts.items())}） + {len(refusal)} 道拒答题（不参与检索指标，见第 5 节）")
+    lines.append(f"- 评测集：`{meta['questions']}`，共 **{len(questions)} 题** = {len(answerable)} 道可答题（{'、'.join(f'{k} {v} 题' for k, v in type_counts.items())}） + {len(refusal)} 道拒答题（不参与检索指标，问答表现见第 6、7 节）")
     lines.append(f"- 检索参数：top_k = {meta['top_k']}；指标：Hit@1/3/5、MRR、nDCG@1/3/5（二值相关性）")
     lines.append("- 消融配置：" + "；".join(f"`{c['name']}`（{c['desc']}）" for c in CONFIGS))
     lines.append("")
@@ -342,7 +357,30 @@ def render_markdown(meta: dict, corpus_docs: list[dict], skipped: list[dict],
             lines.append(f"| {r['id']} | {r['question']} | {rank if rank else '未命中'} | {top1} | {note} |")
     lines.append("")
 
-    lines.append("## 6. 大模型问答评测（答案关键词 / 引用 / 拒答）")
+    lines.append("## 6. 离线抽取式基线（零密钥演示模式，无需大模型）")
+    lines.append("")
+    em = extractive_eval["metrics"]
+    lines.append(f"- 方式：固定默认混合检索（Top-{meta['top_k']}）→ 按句子向量相似度阈值 `DEMO_MIN_SIM={extractive_eval['min_sim']}` 从命中片段抽取 1–{extractive.MAX_SENTENCES} 句原文并标注 `[n]`，不做归纳、不调用大模型")
+    lines.append("")
+    lines.append("| 指标 | 数值 | 定义 |")
+    lines.append("| --- | ---: | --- |")
+    lines.append(f"| 答案关键词命中率 | {em['answer_keyword_rate']:.4f} | 可答题中，抽取结果包含任一预期答案关键词的比例 |")
+    lines.append(f"| 带引用回答比例 | {em['answered_with_citation_rate']:.4f} | 可答题中，至少解析到 1 条来源的比例 |")
+    lines.append(f"| 可答题误拒答率 | {em['false_refusal_rate']:.4f} | 可答题中，被判定为拒答的比例 |")
+    lines.append(f"| 拒答准确率 | {em['refusal_accuracy']:.4f} | 拒答题中，被判定为拒答的比例（{em['refusal_n']} 题） |")
+    lines.append(f"| 引用编号有效率 | {em['citation_valid_rate']:.4f} | 回答中 `[n]` 编号可在命中片段中解析到的比例（共 {em['citation_marker_total']} 个，无效 {em['citation_marker_invalid']} 个） |")
+    lines.append("")
+    off_miss_refusal = [r["id"] for r in extractive_eval["rows"] if r["expected_refusal"] and not r["refused"]]
+    off_false = [r["id"] for r in extractive_eval["rows"] if (not r["expected_refusal"]) and (r["refused"] or not r["answer_keywords_hit"])]
+    if off_miss_refusal:
+        lines.append(f"- 局限：离线模式只按「句子与问题的语义相似度」判断是否有据可答。对同主题但缺少具体数据的拒答题（{'、'.join(off_miss_refusal)}），检索片段本身很相近，会抽取出相关句子而不是拒答；这类无据拒答需由大模型判断（见第 7 节）。完全无关的域外问题（句子相似度低于阈值）与检索为空时，离线模式仍能正确拒答。")
+    if off_false:
+        lines.append(f"- 可答题中未达预期（误拒答或关键词未命中）：{'、'.join(off_false)}。")
+    if off_miss_refusal or off_false:
+        lines.append("")
+    lines.append("")
+
+    lines.append("## 7. 大模型问答评测（答案关键词 / 引用 / 拒答）")
     lines.append("")
     if llm_eval["status"] == "ok":
         m = llm_eval["metrics"]
@@ -383,15 +421,21 @@ def render_markdown(meta: dict, corpus_docs: list[dict], skipped: list[dict],
         lines.append("```")
     lines.append("")
 
-    lines.append("## 7. 小结与局限")
+    lines.append("## 8. 小结与局限")
     lines.append("")
-    best_name = max(CONFIGS, key=lambda c: per_config[c["name"]]["aggregate"]["mrr"])["name"]
-    best = per_config[best_name]["aggregate"]
-    lines.append(f"- 本次运行中 MRR 最高的配置为 `{best_name}`（Hit@1={fmt(best['hit@1'])}，Hit@5={fmt(best['hit@5'])}，MRR={fmt(best['mrr'])}，nDCG@5={fmt(best['ndcg@5'])}）。")
+    best_mrr = max(per_config[c["name"]]["aggregate"]["mrr"] for c in CONFIGS)
+    best_names = [c["name"] for c in CONFIGS if per_config[c["name"]]["aggregate"]["mrr"] == best_mrr]
+    best = per_config[best_names[0]]["aggregate"]
+    tie_text = "、".join(f"`{n}`" for n in best_names)
+    lines.append(f"- 检索消融：MRR 最高的配置为 {tie_text}（Hit@1={fmt(best['hit@1'])}，Hit@5={fmt(best['hit@5'])}，MRR={fmt(best['mrr'])}，nDCG@5={fmt(best['ndcg@5'])}）。")
     lines.append(f"- 默认混合检索 `hybrid_0.5/0.5`：Hit@1={fmt(default['hit@1'])}，Hit@5={fmt(default['hit@5'])}，MRR={fmt(default['mrr'])}。")
+    lines.append(f"- 离线抽取式基线（零密钥）：答案关键词命中率={em['answer_keyword_rate']:.4f}、带引用比例={em['answered_with_citation_rate']:.4f}、误拒答率={em['false_refusal_rate']:.4f}、拒答准确率={em['refusal_accuracy']:.4f}；能用于无密钥演示，但不做归纳、对同主题缺数据问题拒答不可靠，演示与正式使用优先配置大模型。")
+    if llm_eval["status"] == "ok":
+        lm = llm_eval["metrics"]
+        lines.append(f"- 大模型问答（`{settings.llm_model}`）：答案关键词命中率={lm['answer_keyword_rate']:.4f}、带引用比例={lm['answered_with_citation_rate']:.4f}、误拒答率={lm['false_refusal_rate']:.4f}、拒答准确率={lm['refusal_accuracy']:.4f}、引用编号有效率={lm['citation_valid_rate']:.4f}。")
     lines.append("- 语料为 12 篇自编演示稿（24 个片段），规模小、问题与标注均由构建者完成，指标只用于验证系统链路与相对差异，不代表在真实文献库上的绝对效果；接入真实论文后需扩充题目并重新标注后重跑。")
     lines.append("")
-    lines.append("## 8. 复现命令")
+    lines.append("## 9. 复现命令")
     lines.append("")
     lines.append("```powershell")
     lines.append("# 仅检索消融（离线，不调用大模型，不读写 data/ 真实知识库）")
@@ -428,14 +472,20 @@ def main() -> int:
     answerable_n = sum(1 for q in questions if not q.get("expected_refusal"))
     print(f"[2/4] 加载评测题：{len(questions)} 题（可答 {answerable_n}，拒答 {len(questions) - answerable_n}）")
 
-    print("[3/4] 检索消融：" + "、".join(c["name"] for c in CONFIGS))
+    print("[3/5] 检索消融：" + "、".join(c["name"] for c in CONFIGS))
     per_config = run_retrieval_eval(questions, args.top_k)
     for c in CONFIGS:
         agg = per_config[c["name"]]["aggregate"]
         print(f"      {c['name']:<16} Hit@1={agg['hit@1']:.4f} Hit@3={agg['hit@3']:.4f} Hit@5={agg['hit@5']:.4f} MRR={agg['mrr']:.4f} nDCG@5={agg['ndcg@5']:.4f}")
 
+    print("[4/5] 离线抽取式基线评测（零密钥演示模式）…")
+    extractive_eval = run_extractive_eval(questions, args.top_k)
+    xe = extractive_eval["metrics"]
+    print(f"      答案关键词命中率={xe['answer_keyword_rate']:.4f} 带引用比例={xe['answered_with_citation_rate']:.4f} "
+          f"误拒答率={xe['false_refusal_rate']:.4f} 拒答准确率={xe['refusal_accuracy']:.4f}")
+
     if args.with_llm:
-        print("[4/4] 大模型问答评测：调用真实接口…")
+        print("[5/5] 大模型问答评测：调用真实接口…")
         llm_eval = run_llm_eval(questions, args.top_k)
         if llm_eval["status"] == "ok":
             m = llm_eval["metrics"]
@@ -444,7 +494,7 @@ def main() -> int:
         else:
             print(f"      未完成（{llm_eval['status']}）：{llm_eval.get('reason', '')}")
     else:
-        print("[4/4] 跳过 大模型问答评测（未指定 --with-llm）")
+        print("[5/5] 跳过 大模型问答评测（未指定 --with-llm）")
         llm_eval = {"status": "skipped", "reason": "未指定 --with-llm", "metrics": None, "rows": []}
 
     meta = {
@@ -471,14 +521,18 @@ def main() -> int:
         "meta": meta,
         "retrieval": {c["name"]: {"aggregate": per_config[c["name"]]["aggregate"],
                                    "by_type": per_config[c["name"]]["by_type"]} for c in CONFIGS},
+        "extractive_eval": {k: v for k, v in extractive_eval.items() if k != "rows"},
         "llm_eval": {k: v for k, v in llm_eval.items() if k != "rows"},
     }
 
     (out_dir / "retrieval_details.json").write_text(json.dumps(details, ensure_ascii=False, indent=2), encoding="utf-8")
     (out_dir / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+    (out_dir / "extractive_details.json").write_text(
+        json.dumps(extractive_eval["rows"], ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     if llm_eval.get("rows"):
         (out_dir / "llm_details.json").write_text(json.dumps(llm_eval["rows"], ensure_ascii=False, indent=2), encoding="utf-8")
-    md = render_markdown(meta, docs, skipped, questions, per_config, llm_eval)
+    md = render_markdown(meta, docs, skipped, questions, per_config, extractive_eval, llm_eval)
     (out_dir / "retrieval_summary.md").write_text(md, encoding="utf-8")
     print(f"完成：结果已写入 {out_dir}")
     return 0

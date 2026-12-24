@@ -8,7 +8,10 @@
       </div>
       <div style="display: flex; gap: 8px; align-items: center">
         <el-tag v-if="streaming" type="success" effect="plain" size="small">生成中…</el-tag>
-        <el-tag v-if="backendOffline" type="warning" effect="plain" size="small">后端未连接</el-tag>
+        <el-tag v-if="backendOffline" type="danger" effect="plain" size="small">后端未连接</el-tag>
+        <el-tag v-else-if="!llmConfigured" type="warning" effect="plain" size="small">
+          {{ demoMode ? '离线演示模式（未配置大模型）' : '未配置大模型' }}
+        </el-tag>
         <el-tag v-else type="success" effect="plain" size="small">混合检索 · 证据可溯源</el-tag>
       </div>
     </div>
@@ -60,6 +63,9 @@
                 <span v-if="m.refused" class="refused-tag">
                   <el-icon><WarningFilled /></el-icon>资料不足 · 已拒答
                 </span>
+                <span v-if="m.answerMode === 'demo' || m.answerMode === 'demo_fallback'" class="demo-tag">
+                  <el-icon><MagicStick /></el-icon>{{ m.answerMode === 'demo_fallback' ? '离线兜底回答' : '离线演示回答' }}
+                </span>
               </div>
               <div class="bubble-assistant">
                 <AnswerText v-if="m.content" :content="m.content" :streaming="m.streaming" />
@@ -67,6 +73,15 @@
                   <span class="cursor-blink"></span>
                   <span style="margin-left: 6px">正在检索文献并组织回答…</span>
                 </div>
+
+                <el-alert
+                  v-if="m.note"
+                  class="msg-error"
+                  :title="m.note"
+                  type="info"
+                  :closable="false"
+                  show-icon
+                />
 
                 <el-alert
                   v-if="m.error"
@@ -135,6 +150,7 @@ import AnswerText from '../components/AnswerText.vue'
 import EvidenceCards from '../components/EvidenceCards.vue'
 
 const REFUSAL_MARK = '现有知识库中未包含相关内容'
+const DEMO_MARK = '（离线演示模式'
 
 const samples = [
   '圆口铜鱼主要分布在金沙江哪些河段？',
@@ -148,6 +164,8 @@ const draft = ref('')
 const messages = ref([])
 const streaming = ref(false)
 const backendOffline = ref(false)
+const llmConfigured = ref(true)
+const demoMode = ref(true)
 const opt = reactive({ mode: 'hybrid', top_k: 5, tag: '' })
 
 let abortCtrl = null
@@ -192,6 +210,8 @@ function toViewMessage(m) {
     sources,
     evidence,
     refused: m.refused !== undefined ? !!m.refused : (m.content || '').includes(REFUSAL_MARK) && (m.content || '').replace(/\s+/g, '').length <= 80,
+    answerMode: (m.content || '').startsWith(DEMO_MARK) ? 'demo' : '',
+    note: '',
     streaming: false,
     error: '',
   }
@@ -249,6 +269,8 @@ async function send(preset) {
     sources: [],
     evidence: [],
     refused: false,
+    answerMode: '',
+    note: '',
     streaming: true,
     error: '',
   })
@@ -270,6 +292,7 @@ async function send(preset) {
       ({ event, data }) => {
         if (event === 'meta') {
           msg.evidence = data.evidence || []
+          if (data.answer_mode) msg.answerMode = data.answer_mode
           if (data.session_id) {
             loadedId = data.session_id
             store.currentSessionId = data.session_id
@@ -283,6 +306,8 @@ async function send(preset) {
           if (data.answer !== undefined && data.answer !== null) msg.content = data.answer
           msg.sources = data.sources || []
           msg.refused = !!data.refused
+          if (data.answer_mode) msg.answerMode = data.answer_mode
+          msg.note = data.note || ''
           msg.streaming = false
           scrollBottom()
         } else if (event === 'error') {
@@ -312,6 +337,8 @@ onMounted(async () => {
   try {
     const h = await api.health()
     backendOffline.value = h.status !== 'ok'
+    llmConfigured.value = h.llm_configured !== false
+    demoMode.value = h.demo_mode !== false
   } catch {
     backendOffline.value = true
   }

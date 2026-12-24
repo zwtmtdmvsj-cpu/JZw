@@ -1,6 +1,6 @@
 {
   "meta": {
-    "generated_at": "2026-12-24T14:19:17",
+    "generated_at": "2026-12-24T14:36:08",
     "corpus": "seed",
     "questions": "eval/questions.json",
     "top_k": 5,
@@ -260,6 +260,21 @@
       }
     }
   },
+  "extractive_eval": {
+    "status": "ok",
+    "min_sim": 0.6,
+    "metrics": {
+      "answerable_n": 32,
+      "refusal_n": 8,
+      "answer_keyword_rate": 1.0,
+      "answered_with_citation_rate": 1.0,
+      "false_refusal_rate": 0.0,
+      "refusal_accuracy": 0.0,
+      "citation_marker_total": 86,
+      "citation_marker_invalid": 0,
+      "citation_valid_rate": 1.0
+    }
+  },
   "llm_eval": {
     "status": "ok",
     "reason": "",
@@ -270,7 +285,7 @@
       "answered_with_citation_rate": 1.0,
       "false_refusal_rate": 0.0,
       "refusal_accuracy": 1.0,
-      "citation_marker_total": 149,
+      "citation_marker_total": 155,
       "citation_marker_invalid": 0,
       "citation_valid_rate": 1.0
     }

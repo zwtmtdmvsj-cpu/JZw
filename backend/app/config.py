@@ -25,8 +25,10 @@ class Settings(BaseSettings):
     llm_temperature: float = 0.2
     llm_timeout: float = 60.0
 
-    # 演示模式：无密钥时使用预置向量库 + 缓存问答
+    # 演示模式：无密钥或大模型不可用时，用离线抽取式回答兜底（不调用大模型）
     demo_mode: bool = True
+    # 离线抽取式回答的句子相似度阈值（余弦，越高越保守：回答更少但更贴题）
+    demo_min_sim: float = 0.6
 
     # 分块参数
     chunk_size: int = 700

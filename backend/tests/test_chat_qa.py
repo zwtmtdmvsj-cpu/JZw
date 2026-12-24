@@ -105,7 +105,9 @@ def test_chat_flow_stream_and_refusal(monkeypatch):
 def test_chat_requires_api_key(monkeypatch):
     from app.config import settings
 
+    # 关闭离线演示模式：既无密钥又不允许演示时才应 503
     monkeypatch.setattr(settings, "llm_api_key", "")
+    monkeypatch.setattr(settings, "demo_mode", False)
     with TestClient(app) as client:
         assert client.post("/api/chat", json={"question": "测试"}).status_code == 503
         assert client.post("/api/chat/stream", json={"question": "测试"}).status_code == 503

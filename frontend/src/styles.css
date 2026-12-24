@@ -500,6 +500,19 @@ a {
   border-radius: 999px;
 }
 
+.demo-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #2b6cb0;
+  background: #e8f1fb;
+  border: 1px solid #cfe1f7;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
 .msg-error {
   margin-top: 10px;
 }
