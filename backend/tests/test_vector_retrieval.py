@@ -27,6 +27,8 @@ def test_embedder_shape_norm_and_similarity():
 
 def test_ingest_retrieve_list_delete_rebuild():
     with TestClient(app) as client:
+        for old in client.get("/api/document/list").json()["documents"]:
+            client.delete(f"/api/document/{old['id']}")
         r1 = client.post(
             "/api/document/ingest",
             files={"file": ("a_圆口铜鱼.txt", DOC_A.encode("utf-8"), "text/plain")},

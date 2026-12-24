@@ -44,6 +44,10 @@ class Settings(BaseSettings):
     def vector_db_dir(self) -> Path:
         return self.data_dir / "vector_db"
 
+    # 混合检索融合权重（向量 / BM25）
+    hybrid_vector_weight: float = 0.5
+    hybrid_bm25_weight: float = 0.5
+
     @property
     def db_path(self) -> Path:
         return self.data_dir / "app.db"

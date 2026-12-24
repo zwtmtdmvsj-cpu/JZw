@@ -8,6 +8,12 @@ from ..config import settings
 COLLECTION_NAME = "fish_ecology_kb"
 
 _client = None
+REVISION = 0  # 语料变更计数：每次增/删/清空后 +1，用于让 BM25 缓存失效
+
+
+def _bump() -> None:
+    global REVISION
+    REVISION += 1
 
 
 class VectorStoreError(Exception):
@@ -73,6 +79,7 @@ def add_chunks(doc_id: int, filename: str, chunks: list[dict], embeddings: np.nd
         )
     except Exception as exc:
         raise VectorStoreError(f"写入向量库失败：{exc}") from exc
+    _bump()
     return len(ids)
 
 
@@ -82,6 +89,20 @@ def delete_document(doc_id: int) -> None:
         col.delete(where={"doc_id": int(doc_id)})
     except Exception as exc:
         raise VectorStoreError(f"删除向量失败：{exc}") from exc
+    _bump()
+
+
+def all_chunks() -> list[dict]:
+    """读取集合内全部片段（供 BM25 等关键词检索构建索引）。"""
+    col = get_collection()
+    try:
+        data = col.get(include=["documents", "metadatas"])
+    except Exception as exc:
+        raise VectorStoreError(f"读取片段失败：{exc}") from exc
+    return [
+        {"chunk_id": cid, "text": text, "meta": meta or {}}
+        for cid, text, meta in zip(data["ids"], data["documents"], data["metadatas"])
+    ]
 
 
 def query(embedding: np.ndarray, top_k: int = 5, tag: str | None = None) -> list[dict]:
@@ -131,3 +152,4 @@ def reset_collection() -> None:
         client.delete_collection(COLLECTION_NAME)
     except Exception:
         pass
+    _bump()

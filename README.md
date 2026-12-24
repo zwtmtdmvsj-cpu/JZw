@@ -22,7 +22,7 @@ A lightweight, reproducible RAG knowledge base for endemic fish conservation in 
 - [x] 文档解析与中文分块（PDF/DOCX/TXT/MD，chunk_size=700 / overlap=120，PDF 保留页码）+ `POST /api/document/parse` 上传预览接口
 - [x] Chroma 向量库入库（`POST /api/document/ingest`、列表/删除/重建）
 - [x] 向量 Top-K 检索（`POST /api/retrieve`，bge-small-zh ONNX 本地向量化）
-- [ ] BM25 + 向量混合检索
+- [x] BM25 + 向量混合检索（`POST /api/retrieve` 支持 `hybrid` / `vector` / `bm25`，权重默认 0.5/0.5 可调）
 - [ ] 流式问答 + 引用来源 + 拒答
 - [ ] Vue3 前端（问答页 / 知识库管理页 / 首页）
 - [ ] 40 题评测集与消融表
