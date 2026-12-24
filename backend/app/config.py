@@ -1,0 +1,34 @@
+"""应用配置：读取项目根目录 .env，统一管理路径与密钥。"""
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+ROOT_DIR = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=str(ROOT_DIR / ".env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    app_name: str = "金沙江流域特有鱼类保护智能知识库"
+    app_version: str = "0.1.0"
+
+    data_dir: Path = ROOT_DIR / "data"
+
+    # 大模型（OpenAI 兼容接口）
+    llm_base_url: str = ""
+    llm_api_key: str = ""
+    llm_model: str = ""
+
+    # 演示模式：无密钥时使用预置向量库 + 缓存问答
+    demo_mode: bool = True
+
+    @property
+    def db_path(self) -> Path:
+        return self.data_dir / "app.db"
+
+
+settings = Settings()
