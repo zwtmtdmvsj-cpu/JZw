@@ -29,6 +29,10 @@
           <el-icon><Collection /></el-icon>
           <span>知识库管理</span>
         </router-link>
+        <router-link to="/settings" class="nav-item" active-class="router-link-active">
+          <el-icon><Setting /></el-icon>
+          <span>设置</span>
+        </router-link>
       </nav>
 
       <el-button class="new-chat-btn" type="primary" @click="onNewChat">

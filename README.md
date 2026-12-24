@@ -29,6 +29,7 @@ A lightweight, reproducible RAG knowledge base for endemic fish conservation in 
 - [x] 零密钥离线演示模式（抽取式回答，无 Key 可用、大模型失败自动兜底）与一键启动脚本（`scripts/start.bat` / `start.sh`，单端口托管前端）
 - [x] 前端升级 iOS 液态玻璃主题（半透明毛玻璃面板 + 柔光背景色斑 + 胶囊控件），`frontend/dist` 随仓库提交、`scripts/package.py` 一键打提交包
 - [x] 桌面版（Electron 壳 + PyInstaller 打包后端，双击 `JZwDesk.exe` 即出现独立窗口，无需命令行与浏览器；源码在 `desktop/`）
+- [x] 界面「设置」页：可视化配置大模型 API（服务商预设、密钥掩码显示、测试连接、保存即生效并落盘 `data/settings.json`，无需手改 `.env`）
 - [ ] 演示视频、技术文档
 
 > 状态说明：当前为可演示版本。后端已完成文档解析入库、向量/BM25 混合检索、大模型流式问答与零密钥离线抽取式演示回答；前端已完成问答页与知识库管理页，并由后端单端口托管（构建后直接访问 <http://127.0.0.1:8000/>）；评测方面已完成 40 题评测集、检索消融、离线基线与真实大模型问答评测（已用 DeepSeek 实测）。真实大模型问答需在 `.env` 配置可用的 `LLM_API_KEY`。
@@ -57,7 +58,7 @@ JZw/
 │   │   ├── db.py       # SQLite 引擎、自动建表
 │   │   └── models.py   # documents / sessions / messages
 │   └── requirements.txt
-├── frontend/           # Vue3 前端（src/views：ChatView 问答页、KnowledgeView 知识库页；src/components：AnswerText、EvidenceCards）
+├── frontend/           # Vue3 前端（src/views：ChatView 问答页、KnowledgeView 知识库页、SettingsView 设置页；src/components：AnswerText、EvidenceCards）
 ├── seed/               # 示例语料（12 篇自编演示稿，可在知识库页上传入库；真实论文 PDF 不进仓库）
 ├── eval/               # 40 题评测集、消融脚本与自动生成的评测报告（eval/results/）
 ├── models/             # 本地向量模型文件（不进仓库）
@@ -178,9 +179,21 @@ npm run dev
 - 开发模式下 Vite 已把 `/api` 代理到 `http://127.0.0.1:8000`，无需改后端地址；前端生产构建用 `npm run build`（产物在 `frontend/dist/`）。
 - 想快速体验：一键启动首次运行时已自动把 `seed/` 下 12 篇自编演示语料入库（标签「演示语料」）；也可在知识库管理页继续上传自己的文献，或执行 `.venv\Scripts\python scripts\init_demo.py --force` 手动追加导入。
 
+### 在界面里配置大模型（推荐，不用手改 .env）
+
+打开应用（桌面版或浏览器版都一样）→ 左侧栏 **「设置」** → 填写：
+
+- **服务商预设**：选 DeepSeek / 通义千问（百炼兼容模式）/ 智谱 GLM / Moonshot / 硅基流动 / OpenAI / 自定义，自动填入接口地址与模型名；
+- **接口地址 Base URL**（如 `https://api.deepseek.com/v1`）、**API Key**（密码框，只显示掩码 `sk-****xxxx`，留空保存表示不修改）、**模型名称**（如 `deepseek-chat`）；
+- **温度**与**离线兜底**开关（大模型失败时是否自动降级为离线抽取式回答）；
+- **测试连接**：用当前表单里的值（不必先保存）发一条极小的请求，返回耗时或失败原因（401 密钥错、402 余额不足、超时等）；
+- **保存设置**：立即生效，无需重启；写在本机数据目录 `settings.json`（桌面版 `JZwDesk\data\settings.json`，网页版 `data/settings.json`），**优先于 `.env`**；可随时「清除密钥」切回离线演示模式。
+
+对应接口：`GET /api/settings`（读取，密钥仅掩码）、`PUT /api/settings`（保存）、`POST /api/settings/test`（测试连接）。
+
 ### 环境变量
 
-复制 `.env.example` 为 `.env` 后按需填写；`.env` 已被 git 忽略，密钥不入库。
+复制 `.env.example` 为 `.env` 后按需填写；`.env` 已被 git 忽略，密钥不入库。桌面版把 `.env` 放在 `JZwDesk.exe` 同目录（或 `JZwDesk\data\.env`）即可作为初始值；之后在界面「设置」页保存的配置会覆盖它。
 
 ### 评测（40 题与检索消融）
 

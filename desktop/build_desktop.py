@@ -166,12 +166,23 @@ def assemble() -> None:
         raise SystemExit("[build] 缺少后端 PyInstaller 产物，请先构建后端")
 
     release_parent = RELEASE.parent
-    move_aside(release_parent)
+    in_place = False
+    if RELEASE.exists():
+        try:
+            move_aside(release_parent)
+        except OSError as exc:
+            # 旧目录里有被占用的文件（如 data 被其他进程打开）时无法改名：改为原地覆盖组装
+            in_place = True
+            log(f"[warn] 旧发布目录无法改名（{exc}），改为原地覆盖组装：{RELEASE}")
     release_parent.mkdir(parents=True, exist_ok=True)
 
     # 1) Electron 运行时 → 改名 JZwDesk.exe
-    shutil.copytree(ELECTRON_DIST, RELEASE)
-    (RELEASE / "electron.exe").rename(RELEASE / "JZwDesk.exe")
+    if in_place:
+        shutil.copytree(ELECTRON_DIST, RELEASE, dirs_exist_ok=True)
+        (RELEASE / "electron.exe").replace(RELEASE / "JZwDesk.exe")
+    else:
+        shutil.copytree(ELECTRON_DIST, RELEASE)
+        (RELEASE / "electron.exe").rename(RELEASE / "JZwDesk.exe")
     apply_icon_and_meta()
     default_app = RELEASE / "resources" / "default_app.asar"
     if default_app.exists():
@@ -196,7 +207,9 @@ def assemble() -> None:
         "金沙江流域特有鱼类保护智能知识库 · 桌面版\n"
         "============================================\n\n"
         "1. 双击 JZwDesk.exe 即可打开应用（首次启动会在本目录自动创建 data 文件夹并导入 seed 演示语料，需几秒钟）。\n"
-        "2. 默认处于离线演示模式（不调用大模型）；如需在线大模型回答，请把 .env 文件（含 LLM_API_KEY 等）放到 JZwDesk.exe 同一目录后重新打开。\n"
+        "2. 默认处于离线演示模式（不调用大模型）；连接大模型有两种方式：\n"
+        "   （1）打开软件 → 左侧「设置」页 → 填写接口地址、API Key、模型名称 → 测试连接 → 保存设置（立即生效，推荐）；\n"
+        "   （2）把含 LLM_API_KEY 的 .env 文件放到 JZwDesk.exe 同一目录后重新打开（界面保存的配置优先于 .env）。\n"
         "3. 数据（文献、向量库、会话、日志）都保存在本目录 data 下；删除 data 文件夹可恢复初始状态。\n"
         "4. 常见问题：若窗口未弹出，请查看 data\\logs\\desktop.log 与 data\\logs\\backend.log；\n"
         "   也可使用网页版兜底：项目根目录 scripts\\start.bat。\n",

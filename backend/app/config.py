@@ -1,4 +1,5 @@
 """应用配置：读取项目根目录 .env，统一管理路径与密钥。"""
+import json
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -58,3 +59,33 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
+
+# ---- 界面「设置」页保存的配置：写入 data/settings.json，加载时覆盖 .env ----
+# 这样用户在前端改完大模型 API 立即生效、重启后仍保留，不必手动编辑 .env。
+RUNTIME_SETTING_KEYS = ("llm_base_url", "llm_api_key", "llm_model", "llm_temperature", "demo_mode")
+
+
+def runtime_settings_path() -> Path:
+    """界面设置的持久化文件（随数据目录走，桌面版即 JZwDesk/data/settings.json）。"""
+    return settings.data_dir / "settings.json"
+
+
+def load_runtime_settings() -> None:
+    """启动时读取 data/settings.json 并覆盖到全局 settings（文件不存在或损坏时忽略）。"""
+    path = runtime_settings_path()
+    if not path.exists():
+        return
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    if not isinstance(data, dict):
+        return
+    for key in RUNTIME_SETTING_KEYS:
+        if key in data and data[key] is not None:
+            setattr(settings, key, data[key])
+
+
+load_runtime_settings()
+

@@ -51,6 +51,15 @@ export const api = {
 
   // 检索测试
   retrieve: (payload) => request('/retrieve', json(payload)),
+
+  // 设置（大模型 API）
+  getSettings: () => request('/settings'),
+  saveSettings: (payload) => request('/settings', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  }),
+  testSettings: (payload) => request('/settings/test', json(payload)),
 }
 
 /**

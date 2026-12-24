@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from .config import ROOT_DIR, settings
 from .db import db_ok, init_db
 from .routers import chat, documents, retrieve, sessions
+from .routers import settings as settings_api
 
 # 桌面版（PyInstaller 打包）通过环境变量指定前端构建产物位置；默认用仓库内 frontend/dist
 FRONTEND_DIST = Path(os.environ.get("JZW_FRONTEND_DIST") or (ROOT_DIR / "frontend" / "dist"))
@@ -31,6 +32,7 @@ app.include_router(documents.router)
 app.include_router(retrieve.router)
 app.include_router(chat.router)
 app.include_router(sessions.router)
+app.include_router(settings_api.router)
 
 app.add_middleware(
     CORSMiddleware,
