@@ -1,27 +1,119 @@
 # 金沙江流域特有鱼类保护智能知识库
 
-> 传智杯 AI 创新应用挑战赛 · 场景化轻量 RAG 知识库（施工中）
+> Jinsha River Basin Endemic Fish Conservation Knowledge Base
+> 传智杯 AI 创新应用挑战赛 · 赛道方向 2「场景化轻量 RAG 知识库」
 
-## 项目简介
-双通道问答：事实型问题查结构化采样数据，方法 / 政策 / 机理问题查文献；所有回答附证据卡（文献 + 页码 + 原文片段），无据则拒答。
+A lightweight, reproducible RAG knowledge base for endemic fish conservation in the Jinsha River Basin (e.g. *Schizothorax* spp., *Coreius guichenoti*). It combines structured sampling-record queries with literature retrieval; every answer must cite its evidence or explicitly refuse.
 
-## 快速启动（待完成后补全）
+---
+
+## 一、项目简介
+
+面向流域生态保护与鱼类学研究场景，把「物种资料 + 采样记录 + 研究方法 + 保护政策」组织成一个可溯源的智能问答系统：
+
+- **事实型问题**（某物种在某河段、某年份前后的采样记录）→ 走结构化数据查询，结果逐行可核对
+- **方法 / 政策 / 机理型问题** → 走「向量 + BM25」混合检索，基于文献片段回答
+- 所有回答附带**证据卡**（文献名 + 页码 + 原文片段，或数据行 + 字段值）；检索不到证据时明确回答「现有知识库中未包含相关内容」，**不编造**
+
+## 二、当前进度
+
+- [x] 项目骨架、目录规范、`AGENTS.md` AI 协同规约
+- [x] FastAPI 后端骨架 + SQLite 自动建表（documents / sessions / messages）+ `GET /api/health`
+- [ ] 文档解析与中文分块（下一步）
+- [ ] Chroma 向量库入库 + 混合检索
+- [ ] 流式问答 + 引用来源 + 拒答
+- [ ] Vue3 前端（问答页 / 知识库管理页 / 首页）
+- [ ] 40 题评测集与消融表
+- [ ] 零密钥离线演示模式、一键启动脚本、演示视频、技术文档
+
+> 状态说明：当前为开发中版本，仅后端健康检查可运行，其余模块按路线图逐步提交。
+
+## 三、技术栈
+
+| 层级 | 选型 | 作用 |
+|------|------|------|
+| 后端框架 | Python 3.12+ / FastAPI | REST API、`/docs` 自动接口文档 |
+| 业务数据库 | SQLite + SQLAlchemy 2 | 文档元数据、会话、消息 |
+| 向量库 | Chroma（本地持久化） | 存放文献片段向量 |
+| Embedding | bge-small-zh-v1.5（ONNX Runtime） | 本地中文向量化，免 GPU、免 torch |
+| 检索 | 向量 Top-K + BM25 混合 | 语义召回 + 术语精确匹配 |
+| 大模型 | OpenAI 兼容接口（DeepSeek / 通义 / 豆包等） | 基于检索上下文生成回答 |
+| 前端 | Vue 3 + Vite + Element Plus | 问答、知识库管理界面 |
+| 启动 | `scripts/` 一键脚本 + `.env` | 10 分钟复现，密钥隔离 |
+
+## 四、目录结构
+
+```text
+JZw/
+├── backend/            # FastAPI 后端（app/：配置、数据库、模型、接口）
+│   ├── app/
+│   │   ├── main.py     # 应用入口、CORS、健康检查
+│   │   ├── config.py   # 读取 .env、路径与开关
+│   │   ├── db.py       # SQLite 引擎、自动建表
+│   │   └── models.py   # documents / sessions / messages
+│   └── requirements.txt
+├── frontend/           # 前端（开发中）
+├── seed/               # 示例语料与种子数据（进仓库）
+├── models/             # 本地向量模型文件（不进仓库）
+├── docs/
+│   ├── ai-log/         # 每日 AI 协同日志（真实交互记录）
+│   └── prompts/        # 系统提示词版本快照
+├── scripts/            # 日志与启动脚本
+├── AGENTS.md           # 给 AI 编程工具的项目约束
+├── .env.example        # 环境变量模板
+└── README.md
+```
+
+## 五、快速开始（当前可运行部分）
+
+### 环境要求
+- Python 3.12 及以上（开发实测 3.13）
+- Node.js 20 LTS 及以上（前端阶段使用）
+- Git
+
+### 启动后端
 ```bash
-git clone <repo_url>
+git clone https://github.com/zwtmtdmvsj-cpu/JZw.git
 cd JZw
-cp .env.example .env
-python scripts/daily.py --no-push   # 仅示例，实际启动命令见后续版本
+
+python -m venv .venv
+# Windows:
+.venv\Scripts\pip install -r backend\requirements.txt
+# macOS / Linux:
+# .venv/bin/pip install -r backend/requirements.txt
+
+cd backend
+# Windows:
+..\.venv\Scripts\python -m uvicorn app.main:app --port 8000
+# macOS / Linux:
+# ../.venv/bin/python -m uvicorn app.main:app --port 8000
 ```
 
-## 目录结构
-```
-backend/      后端（FastAPI + SQLite + Chroma）
-frontend/     前端（Vue3 + Element Plus）
-docs/ai-log/  每日 AI 协同日志
-docs/prompts/ 系统提示词版本快照
-seed/         种子语料与示例数据
-scripts/      启动 / 日志脚本
-```
+访问：
+- 健康检查：http://127.0.0.1:8000/api/health
+- 接口文档：http://127.0.0.1:8000/docs
 
-## AI 开发过程
-见 `docs/ai-log/` 与 git 提交历史。
+首次启动会自动创建 `data/` 目录与 `data/app.db`（含 documents / sessions / messages 三张表）。
+
+### 环境变量
+复制 `.env.example` 为 `.env` 后按需填写；`.env` 已被 git 忽略，密钥不入库。
+
+## 六、AI 协同开发过程
+
+本项目按「意图 → Prompt → AI 生成 → 人工验收 → 提交」的节奏分模块迭代，过程可追溯：
+
+- `docs/ai-log/`：每日协同日志（真实 prompt、踩坑与修复、验收结论）
+- `docs/prompts/`：系统提示词版本快照
+- `AGENTS.md`：约束 AI 输出的技术栈与硬性规则
+- Git 提交历史：细粒度提交，`type(scope): 说明`
+
+## 七、路线图
+
+1. 文档解析与分块 → 2. Chroma 向量入库 → 3. 混合检索 → 4. 流式问答与引用 → 5. 前端 → 6. 评测集与消融 → 7. 一键启动与离线演示 → 8. 演示视频与技术文档
+
+## 八、声明
+
+- 开源协议：MIT License（见 `LICENSE`）
+- 知识库仅收录自建物种知识卡、开放获取文献摘要与示例数据，不包含受版权保护的论文全文
+- 采样坐标若涉及珍稀物种精确分布，展示时将脱敏至河段/县级
+- 本项目为竞赛作品，回答内容不构成正式生态调查或保护决策依据
