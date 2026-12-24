@@ -84,8 +84,16 @@ def extract_sources(answer: str, hits: list[dict]) -> list[dict]:
     return out
 
 
+REFUSAL_MAX_CHARS = 80
+
+
 def is_refusal(answer: str) -> bool:
-    return REFUSAL_TEXT in (answer or "")
+    """仅当回答本身基本就是拒答话术时判为拒答；长篇回答里顺带提到该话术不算。"""
+    text = (answer or "").strip()
+    if REFUSAL_TEXT not in text:
+        return False
+    compact = "".join(ch for ch in text if not ch.isspace())
+    return len(compact) <= REFUSAL_MAX_CHARS
 
 
 def complete(messages: list[dict]) -> str:

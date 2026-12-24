@@ -109,3 +109,11 @@ def test_chat_requires_api_key(monkeypatch):
     with TestClient(app) as client:
         assert client.post("/api/chat", json={"question": "测试"}).status_code == 503
         assert client.post("/api/chat/stream", json={"question": "测试"}).status_code == 503
+
+
+def test_is_refusal_only_flags_short_refusal():
+    assert qa.is_refusal("现有知识库中未包含相关内容（未检索到相关资料）") is True
+    assert qa.is_refusal("很抱歉，现有知识库中未包含相关内容，我无法回答这个问题。") is True
+    long_answer = "现有知识库中未包含相关内容，但根据资料可以回答：" + "圆口铜鱼分布于金沙江下游。" * 10
+    assert qa.is_refusal(long_answer) is False
+    assert qa.is_refusal("圆口铜鱼分布于金沙江下游[1]。") is False

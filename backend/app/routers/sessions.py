@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from .. import models
 from ..db import get_db
+from ..services import qa
 
 router = APIRouter(prefix="/api/session", tags=["session"])
 
@@ -25,6 +26,7 @@ def _msg_dict(m: models.Message) -> dict:
         "role": m.role,
         "content": m.content,
         "sources": sources,
+        "refused": qa.is_refusal(m.content) if m.role == "assistant" else False,
         "create_time": _iso(m.create_time),
     }
 

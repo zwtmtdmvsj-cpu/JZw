@@ -24,11 +24,11 @@ A lightweight, reproducible RAG knowledge base for endemic fish conservation in 
 - [x] 向量 Top-K 检索（`POST /api/retrieve`，bge-small-zh ONNX 本地向量化）
 - [x] BM25 + 向量混合检索（`POST /api/retrieve` 支持 `hybrid` / `vector` / `bm25`，权重默认 0.5/0.5 可调）
 - [x] 流式问答 + 引用来源 + 拒答（`POST /api/chat/stream` SSE，`/api/chat` 非流式，会话列表/详情/删除）
-- [ ] Vue3 前端（问答页 / 知识库管理页 / 首页）
+- [x] Vue3 前端（问答页流式渲染 + 证据卡 + 会话侧栏；知识库管理页上传/删除/重建 + 检索测试）
 - [ ] 40 题评测集与消融表
 - [ ] 零密钥离线演示模式、一键启动脚本、演示视频、技术文档
 
-> 状态说明：当前为开发中版本。后端已完成文档解析入库、向量/BM25 混合检索、大模型流式问答（证据卡 + 无据拒答 + 会话管理）；前端界面开发中，详见路线图。
+> 状态说明：当前为可演示版本。后端已完成文档解析入库、向量/BM25 混合检索、大模型流式问答；前端已完成问答页与知识库管理页。真实大模型问答需在 `.env` 配置**有余额**的 `LLM_API_KEY`（前期实测 DeepSeek 返回 402 余额不足）。
 
 ## 三、技术栈
 
@@ -54,8 +54,8 @@ JZw/
 │   │   ├── db.py       # SQLite 引擎、自动建表
 │   │   └── models.py   # documents / sessions / messages
 │   └── requirements.txt
-├── frontend/           # 前端（开发中）
-├── seed/               # 示例语料与种子数据（进仓库）
+├── frontend/           # Vue3 前端（src/views：ChatView 问答页、KnowledgeView 知识库页；src/components：AnswerText、EvidenceCards）
+├── seed/               # 示例语料（3 篇自编演示稿，可在知识库页上传入库；真实论文 PDF 不进仓库）
 ├── models/             # 本地向量模型文件（不进仓库）
 ├── docs/
 │   ├── ai-log/         # 每日 AI 协同日志（真实交互记录）
@@ -112,6 +112,23 @@ cd backend
 - 流式问答示例（需先在 `.env` 配置可用的 `LLM_API_KEY`）：`curl.exe -N -X POST http://127.0.0.1:8000/api/chat/stream -H "Content-Type: application/json" -d "{\"question\":\"圆口铜鱼的产卵场有什么特点\",\"top_k\":3}"`；接口会依次推送 `meta`（含证据卡）、`delta`（增量文本）、`done`（完整回答与引用）；若大模型服务返回 402，会提示「账户余额不足」，请充值或更换服务商/密钥。
 
 首次启动会自动创建 `data/` 目录与 `data/app.db`（含 documents / sessions / messages 三张表）。
+
+### 启动前端
+
+另开一个终端（保持后端运行）：
+
+```bash
+cd frontend
+npm install --registry=https://registry.npmmirror.com
+npm run dev
+```
+
+打开 <http://127.0.0.1:5173> 即可使用：
+
+- **智能问答**（`/`）：输入问题或点击示例问题，回答会流式输出并标注 `[n]` 引用，下方附带可展开原文的**证据卡**；检索不到依据时显示「资料不足 · 已拒答」。左侧可新建对话、回看或删除历史会话；底部可切换检索模式（混合 / 仅向量 / 仅 BM25）、Top-K 与标签过滤，生成中可随时「停止」。
+- **知识库管理**（`/knowledge`）：拖拽上传文献（PDF / DOCX / TXT / MD，≤20 MB）并打标签入库；查看文献列表、删除文献、重建索引；底部「检索测试」无需调用大模型即可查看混合检索召回片段与各路得分。
+- 开发模式下 Vite 已把 `/api` 代理到 `http://127.0.0.1:8000`，无需改后端地址；前端生产构建用 `npm run build`（产物在 `frontend/dist/`）。
+- 想快速体验：把 `seed/` 下 3 篇「自编演示语料」在知识库管理页上传入库即可（文中已注明非真实文献）。
 
 ### 环境变量
 
