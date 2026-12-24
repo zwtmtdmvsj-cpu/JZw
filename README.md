@@ -1,6 +1,6 @@
 # 金沙江流域特有鱼类保护智能知识库
 
-> Jinsha River Basin Endemic Fish Conservation Knowledge Base
+> Jinsha River Basin Endemic Fish Conservation Knowledge Base  
 > 传智杯 AI 创新应用挑战赛 · 赛道方向 2「场景化轻量 RAG 知识库」
 
 A lightweight, reproducible RAG knowledge base for endemic fish conservation in the Jinsha River Basin (e.g. *Schizothorax* spp., *Coreius guichenoti*). It combines structured sampling-record queries with literature retrieval; every answer must cite its evidence or explicitly refuse.
@@ -30,16 +30,16 @@ A lightweight, reproducible RAG knowledge base for endemic fish conservation in 
 
 ## 三、技术栈
 
-| 层级 | 选型 | 作用 |
-|------|------|------|
-| 后端框架 | Python 3.12+ / FastAPI | REST API、`/docs` 自动接口文档 |
-| 业务数据库 | SQLite + SQLAlchemy 2 | 文档元数据、会话、消息 |
-| 向量库 | Chroma（本地持久化） | 存放文献片段向量 |
-| Embedding | bge-small-zh-v1.5（ONNX Runtime） | 本地中文向量化，免 GPU、免 torch |
-| 检索 | 向量 Top-K + BM25 混合 | 语义召回 + 术语精确匹配 |
-| 大模型 | OpenAI 兼容接口（DeepSeek / 通义 / 豆包等） | 基于检索上下文生成回答 |
-| 前端 | Vue 3 + Vite + Element Plus | 问答、知识库管理界面 |
-| 启动 | `scripts/` 一键脚本 + `.env` | 10 分钟复现，密钥隔离 |
+| 层级        | 选型                               | 作用                      |
+| --------- | -------------------------------- | ----------------------- |
+| 后端框架      | Python 3.12+ / FastAPI           | REST API、`/docs` 自动接口文档 |
+| 业务数据库     | SQLite + SQLAlchemy 2            | 文档元数据、会话、消息             |
+| 向量库       | Chroma（本地持久化）                    | 存放文献片段向量                |
+| Embedding | bge-small-zh-v1.5（ONNX Runtime）  | 本地中文向量化，免 GPU、免 torch   |
+| 检索        | 向量 Top-K + BM25 混合               | 语义召回 + 术语精确匹配           |
+| 大模型       | OpenAI 兼容接口（DeepSeek / 通义 / 豆包等） | 基于检索上下文生成回答             |
+| 前端        | Vue 3 + Vite + Element Plus      | 问答、知识库管理界面              |
+| 启动        | `scripts/` 一键脚本 + `.env`         | 10 分钟复现，密钥隔离            |
 
 ## 四、目录结构
 
@@ -67,11 +67,13 @@ JZw/
 ## 五、快速开始（当前可运行部分）
 
 ### 环境要求
+
 - Python 3.12 及以上（开发实测 3.13）
 - Node.js 20 LTS 及以上（前端阶段使用）
 - Git
 
 ### 启动后端
+
 ```bash
 git clone https://github.com/zwtmtdmvsj-cpu/JZw.git
 cd JZw
@@ -90,12 +92,14 @@ cd backend
 ```
 
 访问：
-- 健康检查：http://127.0.0.1:8000/api/health
-- 接口文档：http://127.0.0.1:8000/docs
+
+- 健康检查：<http://127.0.0.1:8000/api/health>
+- 接口文档：<http://127.0.0.1:8000/docs>
 
 首次启动会自动创建 `data/` 目录与 `data/app.db`（含 documents / sessions / messages 三张表）。
 
 ### 环境变量
+
 复制 `.env.example` 为 `.env` 后按需填写；`.env` 已被 git 忽略，密钥不入库。
 
 ## 六、AI 协同开发过程
