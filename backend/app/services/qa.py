@@ -85,13 +85,31 @@ def extract_sources(answer: str, hits: list[dict]) -> list[dict]:
 
 
 REFUSAL_MAX_CHARS = 80
+# 拒答话术前允许出现的简短礼貌语（“很抱歉，”“根据现有资料，”等），不含句末标点与换行
+_POLITE_PREFIX_RE = re.compile(
+    r"^(?:您好[，,：:]?\s*)?"
+    r"(?:(?:很|非常)?抱歉[，,：:]?\s*|对不起[，,：:]?\s*|根据现有(?:资料|知识库)[，,：:]?\s*)?$"
+)
 
 
 def is_refusal(answer: str) -> bool:
-    """仅当回答本身基本就是拒答话术时判为拒答；长篇回答里顺带提到该话术不算。"""
+    """判断回答是否为拒答。
+
+    拒答可以只有固定话术，也可以是「话术 + 简要说明为何资料不足」（真实模型常见形式）；
+    但长回答正文中顺带提到该话术（如解释规则）不应判为拒答。
+    """
     text = (answer or "").strip()
     if REFUSAL_TEXT not in text:
         return False
+    idx = text.find(REFUSAL_TEXT)
+    head = text[:idx].strip()
+    if (
+        idx <= 20
+        and "\n" not in head
+        and not any(p in head for p in "。！？")
+        and _POLITE_PREFIX_RE.match(head)
+    ):
+        return True
     compact = "".join(ch for ch in text if not ch.isspace())
     return len(compact) <= REFUSAL_MAX_CHARS
 

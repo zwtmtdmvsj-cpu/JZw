@@ -1,0 +1,366 @@
+{
+  "version": 1,
+  "description": "40 题评测集（32 道可答题 + 8 道拒答题）。语料为 seed/ 下自编演示语料；接入真实文献后请替换 / 重新标注。gold_docs 为金标准证据所在文档，gold_evidence_keywords 用于定位相关片段（片段需同时满足：来自 gold_docs 且包含任一关键词）。",
+  "questions": [
+    {
+      "id": "Q01",
+      "question": "圆口铜鱼主要栖息在什么样的水环境里？",
+      "type": "事实型",
+      "expected_refusal": false,
+      "gold_docs": ["sample_01_圆口铜鱼知识卡.md"],
+      "gold_evidence_keywords": ["水流较急"],
+      "answer_keywords_any": ["砾石", "急流", "流水", "底质"]
+    },
+    {
+      "id": "Q02",
+      "question": "圆口铜鱼的产卵场通常位于什么样的江段？",
+      "type": "事实型",
+      "expected_refusal": false,
+      "gold_docs": ["sample_01_圆口铜鱼知识卡.md"],
+      "gold_evidence_keywords": ["产卵场多位于流水条件较好"],
+      "answer_keywords_any": ["砾石", "卵石", "流水", "涨水"]
+    },
+    {
+      "id": "Q03",
+      "question": "圆口铜鱼与裂腹鱼在分布河段上有什么不同？",
+      "type": "事实型",
+      "expected_refusal": false,
+      "gold_docs": ["sample_01_圆口铜鱼知识卡.md"],
+      "gold_evidence_keywords": ["低海拔河段"],
+      "answer_keywords_any": ["中下游", "低海拔", "中上游", "高海拔"]
+    },
+    {
+      "id": "Q04",
+      "question": "裂腹鱼属鱼类主要分布在什么样的河段？",
+      "type": "事实型",
+      "expected_refusal": false,
+      "gold_docs": ["sample_02_裂腹鱼知识卡.md"],
+      "gold_evidence_keywords": ["高海拔河段"],
+      "answer_keywords_any": ["中上游", "高海拔", "冷水", "清澈"]
+    },
+    {
+      "id": "Q05",
+      "question": "裂腹鱼为什么能适应高原的低温低氧环境？",
+      "type": "事实型",
+      "expected_refusal": false,
+      "gold_docs": ["sample_02_裂腹鱼知识卡.md"],
+      "gold_evidence_keywords": ["生理适应能力"],
+      "answer_keywords_any": ["低温", "低氧", "高海拔", "流线型", "生理适应"]
+    },
+    {
+      "id": "Q06",
+      "question": "裂腹鱼面临哪些主要威胁？",
+      "type": "事实型",
+      "expected_refusal": false,
+      "gold_docs": ["sample_02_裂腹鱼知识卡.md"],
+      "gold_evidence_keywords": ["栖息地破碎化"],
+      "answer_keywords_any": ["水电", "破碎化", "过度捕捞", "外来鱼类", "水温"]
+    },
+    {
+      "id": "Q07",
+      "question": "回答问题时引用来源编号要遵守什么规则？",
+      "type": "方法型",
+      "expected_refusal": false,
+      "gold_docs": ["sample_03_证据与采样规范.md"],
+      "gold_evidence_keywords": ["方括号编号"],
+      "answer_keywords_any": ["方括号", "编号", "引用", "对应"]
+    },
+    {
+      "id": "Q08",
+      "question": "一份鱼类采样记录至少应该包含哪些字段？",
+      "type": "方法型",
+      "expected_refusal": false,
+      "gold_docs": ["sample_03_证据与采样规范.md"],
+      "gold_evidence_keywords": ["物种名称、采样时间"],
+      "answer_keywords_any": ["经纬度", "采样时间", "物种", "海拔", "体长", "体重"]
+    },
+    {
+      "id": "Q09",
+      "question": "珍稀保护鱼类的采样坐标精度和脱敏有什么要求？",
+      "type": "方法型",
+      "expected_refusal": false,
+      "gold_docs": ["sample_03_证据与采样规范.md"],
+      "gold_evidence_keywords": ["脱敏到河段或县级尺度"],
+      "answer_keywords_any": ["六位小数", "脱敏", "河段", "县级"]
+    },
+    {
+      "id": "Q10",
+      "question": "岩原鲤喜欢栖息在什么样的河段？",
+      "type": "事实型",
+      "expected_refusal": false,
+      "gold_docs": ["sample_04_岩原鲤知识卡.md"],
+      "gold_evidence_keywords": ["深潭或峡谷河段"],
+      "answer_keywords_any": ["砾石", "急流", "流水", "深潭"]
+    },
+    {
+      "id": "Q11",
+      "question": "岩原鲤的种群受损后为什么恢复得比较慢？",
+      "type": "事实型",
+      "expected_refusal": false,
+      "gold_docs": ["sample_04_岩原鲤知识卡.md"],
+      "gold_evidence_keywords": ["生长速度相对较慢"],
+      "answer_keywords_any": ["生长", "性成熟", "较晚", "慢", "周期"]
+    },
+    {
+      "id": "Q12",
+      "question": "岩原鲤面临的主要威胁有哪些？",
+      "type": "事实型",
+      "expected_refusal": false,
+      "gold_docs": ["sample_04_岩原鲤知识卡.md"],
+      "gold_evidence_keywords": ["非法挖砂"],
+      "answer_keywords_any": ["水电", "过度捕捞", "污染", "挖砂", "淤泥"]
+    },
+    {
+      "id": "Q13",
+      "question": "胭脂鱼属于哪一类保护动物？",
+      "type": "事实型",
+      "expected_refusal": false,
+      "gold_docs": ["sample_05_胭脂鱼知识卡.md"],
+      "gold_evidence_keywords": ["国家二级重点保护"],
+      "answer_keywords_any": ["二级", "重点保护"]
+    },
+    {
+      "id": "Q14",
+      "question": "胭脂鱼的幼鱼和成鱼在长相上有什么差别？",
+      "type": "事实型",
+      "expected_refusal": false,
+      "gold_docs": ["sample_05_胭脂鱼知识卡.md"],
+      "gold_evidence_keywords": ["深色横条纹"],
+      "answer_keywords_any": ["条纹", "背鳍", "胭脂红", "体色"]
+    },
+    {
+      "id": "Q15",
+      "question": "针对胭脂鱼的保护已经开展了哪些工作，还有什么不足？",
+      "type": "方法型",
+      "expected_refusal": false,
+      "gold_docs": ["sample_05_胭脂鱼知识卡.md"],
+      "gold_evidence_keywords": ["人工繁育技术已经取得进展"],
+      "answer_keywords_any": ["人工繁育", "增殖放流", "监测", "洄游"]
+    },
+    {
+      "id": "Q16",
+      "question": "水库调蓄会怎样影响依赖涨水繁殖的鱼类？",
+      "type": "方法型",
+      "expected_refusal": false,
+      "gold_docs": ["sample_06_水电开发与鱼类影响.md"],
+      "gold_evidence_keywords": ["削减天然洪峰"],
+      "answer_keywords_any": ["洪峰", "涨水", "产卵", "水文节律", "平缓"]
+    },
+    {
+      "id": "Q17",
+      "question": "大坝阻隔对鱼类的种群遗传有什么影响？",
+      "type": "方法型",
+      "expected_refusal": false,
+      "gold_docs": ["sample_06_水电开发与鱼类影响.md"],
+      "gold_evidence_keywords": ["遗传交流受阻"],
+      "answer_keywords_any": ["阻隔", "洄游", "遗传", "小群体", "破碎化"]
+    },
+    {
+      "id": "Q18",
+      "question": "水库下泄的低温水对下游鱼类有什么影响？",
+      "type": "方法型",
+      "expected_refusal": false,
+      "gold_docs": ["sample_06_水电开发与鱼类影响.md"],
+      "gold_evidence_keywords": ["水温分层"],
+      "answer_keywords_any": ["水温", "低温", "繁殖", "生长", "早期发育"]
+    },
+    {
+      "id": "Q19",
+      "question": "想快速筛查一个河段有哪些鱼，又不容易抓到个体，可以用什么方法？",
+      "type": "方法型",
+      "expected_refusal": false,
+      "gold_docs": ["sample_07_采样与数据分析方法.md"],
+      "gold_evidence_keywords": ["环境DNA"],
+      "answer_keywords_any": ["eDNA", "环境DNA", "水样"]
+    },
+    {
+      "id": "Q20",
+      "question": "为什么鱼类采样需要在不同时段重复进行？",
+      "type": "方法型",
+      "expected_refusal": false,
+      "gold_docs": ["sample_07_采样与数据分析方法.md"],
+      "gold_evidence_keywords": ["短期因素干扰"],
+      "answer_keywords_any": ["重复", "季节", "昼夜", "代表性"]
+    },
+    {
+      "id": "Q21",
+      "question": "CPUE 是什么指标，比较不同河段时要注意什么？",
+      "type": "方法型",
+      "expected_refusal": false,
+      "gold_docs": ["sample_07_采样与数据分析方法.md"],
+      "gold_evidence_keywords": ["单位努力量渔获量"],
+      "answer_keywords_any": ["努力量", "标准化", "网具", "相对资源密度"]
+    },
+    {
+      "id": "Q22",
+      "question": "圆口铜鱼、岩原鲤这类产沉性卵的鱼，早期资源该怎么监测？",
+      "type": "方法型",
+      "expected_refusal": false,
+      "gold_docs": ["sample_08_早期资源监测方法.md"],
+      "gold_evidence_keywords": ["底质采样"],
+      "answer_keywords_any": ["砾石", "底质", "产卵场", "沉性卵", "孵化"]
+    },
+    {
+      "id": "Q23",
+      "question": "早期资源监测的采样断面一般布设在哪里？",
+      "type": "方法型",
+      "expected_refusal": false,
+      "gold_docs": ["sample_08_早期资源监测方法.md"],
+      "gold_evidence_keywords": ["产卵场下游"],
+      "answer_keywords_any": ["产卵场下游", "繁殖江段", "断面"]
+    },
+    {
+      "id": "Q24",
+      "question": "怎样根据采集到的鱼卵密度估算繁殖规模？",
+      "type": "方法型",
+      "expected_refusal": false,
+      "gold_docs": ["sample_08_早期资源监测方法.md"],
+      "gold_evidence_keywords": ["卵苗径流量"],
+      "answer_keywords_any": ["流量", "密度", "时间", "径流量"]
+    },
+    {
+      "id": "Q25",
+      "question": "增殖放流的亲本和苗种有什么要求？",
+      "type": "方法型",
+      "expected_refusal": false,
+      "gold_docs": ["sample_09_增殖放流与过鱼设施.md"],
+      "gold_evidence_keywords": ["遗传背景清晰"],
+      "answer_keywords_any": ["亲本", "遗传", "健康", "规格", "近亲"]
+    },
+    {
+      "id": "Q26",
+      "question": "为什么高坝、大水位变幅的情况下，单一过鱼设施往往不够用？",
+      "type": "方法型",
+      "expected_refusal": false,
+      "gold_docs": ["sample_09_增殖放流与过鱼设施.md"],
+      "gold_evidence_keywords": ["下行过鱼"],
+      "answer_keywords_any": ["游泳能力", "水位变幅", "高坝", "下行", "多种"]
+    },
+    {
+      "id": "Q27",
+      "question": "金沙江发源在哪里，在哪里汇入长江？",
+      "type": "事实型",
+      "expected_refusal": false,
+      "gold_docs": ["sample_10_流域概况与河段特征.md"],
+      "gold_evidence_keywords": ["唐古拉山"],
+      "answer_keywords_any": ["唐古拉", "宜宾", "岷江"]
+    },
+    {
+      "id": "Q28",
+      "question": "为什么说金沙江是鱼类多样性关键区域？",
+      "type": "事实型",
+      "expected_refusal": false,
+      "gold_docs": ["sample_10_流域概况与河段特征.md"],
+      "gold_evidence_keywords": ["特有种比例较高"],
+      "answer_keywords_any": ["珍稀", "特有", "连通性", "砾石", "生境"]
+    },
+    {
+      "id": "Q29",
+      "question": "外来鱼类会通过哪些方式危害本地鱼类？",
+      "type": "方法型",
+      "expected_refusal": false,
+      "gold_docs": ["sample_11_外来鱼类与过度捕捞.md"],
+      "gold_evidence_keywords": ["遗传混杂"],
+      "answer_keywords_any": ["竞争", "捕食", "杂交", "病原", "饵料"]
+    },
+    {
+      "id": "Q30",
+      "question": "长江流域重点水域的十年禁渔是从什么时候开始的？",
+      "type": "事实型",
+      "expected_refusal": false,
+      "gold_docs": ["sample_11_外来鱼类与过度捕捞.md"],
+      "gold_evidence_keywords": ["2021 年 1 月 1 日"],
+      "answer_keywords_any": ["2021", "十年禁渔"]
+    },
+    {
+      "id": "Q31",
+      "question": "Hit@K 和 MRR 这两个指标分别衡量什么？",
+      "type": "方法型",
+      "expected_refusal": false,
+      "gold_docs": ["sample_12_评测与检索指标说明.md"],
+      "gold_evidence_keywords": ["前 K 条检索结果中是否至少包含"],
+      "answer_keywords_any": ["前", "相关证据", "倒数", "排名"]
+    },
+    {
+      "id": "Q32",
+      "question": "混合检索里向量权重调高和 BM25 权重调高分别有什么影响？",
+      "type": "方法型",
+      "expected_refusal": false,
+      "gold_docs": ["sample_12_评测与检索指标说明.md"],
+      "gold_evidence_keywords": ["向量权重较高时"],
+      "answer_keywords_any": ["语义", "字面", "关键词", "口语化", "向量权重"]
+    },
+    {
+      "id": "Q33",
+      "question": "2024 年金沙江圆口铜鱼的渔获量是多少吨？",
+      "type": "拒答型",
+      "expected_refusal": true,
+      "gold_docs": [],
+      "gold_evidence_keywords": [],
+      "answer_keywords_any": []
+    },
+    {
+      "id": "Q34",
+      "question": "裂腹鱼属一共有多少个物种？",
+      "type": "拒答型",
+      "expected_refusal": true,
+      "gold_docs": [],
+      "gold_evidence_keywords": [],
+      "answer_keywords_any": []
+    },
+    {
+      "id": "Q35",
+      "question": "金沙江干流上一共建了多少座梯级电站？",
+      "type": "拒答型",
+      "expected_refusal": true,
+      "gold_docs": [],
+      "gold_evidence_keywords": [],
+      "answer_keywords_any": []
+    },
+    {
+      "id": "Q36",
+      "question": "胭脂鱼人工养殖的配合饲料配方是什么？",
+      "type": "拒答型",
+      "expected_refusal": true,
+      "gold_docs": [],
+      "gold_evidence_keywords": [],
+      "answer_keywords_any": []
+    },
+    {
+      "id": "Q37",
+      "question": "岩原鲤的全基因组大小是多少？",
+      "type": "拒答型",
+      "expected_refusal": true,
+      "gold_docs": [],
+      "gold_evidence_keywords": [],
+      "answer_keywords_any": []
+    },
+    {
+      "id": "Q38",
+      "question": "申请金沙江某水电站的环境影响评价审批需要走哪些流程？",
+      "type": "拒答型",
+      "expected_refusal": true,
+      "gold_docs": [],
+      "gold_evidence_keywords": [],
+      "answer_keywords_any": []
+    },
+    {
+      "id": "Q39",
+      "question": "金沙江流域有哪些著名的旅游景点？",
+      "type": "拒答型",
+      "expected_refusal": true,
+      "gold_docs": [],
+      "gold_evidence_keywords": [],
+      "answer_keywords_any": []
+    },
+    {
+      "id": "Q40",
+      "question": "圆口铜鱼的线粒体 DNA 序列是什么？",
+      "type": "拒答型",
+      "expected_refusal": true,
+      "gold_docs": [],
+      "gold_evidence_keywords": [],
+      "answer_keywords_any": []
+    }
+  ]
+}

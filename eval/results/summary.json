@@ -1,0 +1,278 @@
+{
+  "meta": {
+    "generated_at": "2026-12-24T14:19:17",
+    "corpus": "seed",
+    "questions": "eval/questions.json",
+    "top_k": 5,
+    "chunk_size": 700,
+    "chunk_overlap": 120,
+    "embed_model": "models/bge-small-zh-v1.5-onnx",
+    "corpus_docs": [
+      {
+        "doc_id": 1,
+        "filename": "sample_01_圆口铜鱼知识卡.md",
+        "chunks": 2,
+        "chars": 782
+      },
+      {
+        "doc_id": 2,
+        "filename": "sample_02_裂腹鱼知识卡.md",
+        "chunks": 2,
+        "chars": 828
+      },
+      {
+        "doc_id": 3,
+        "filename": "sample_03_证据与采样规范.md",
+        "chunks": 2,
+        "chars": 984
+      },
+      {
+        "doc_id": 4,
+        "filename": "sample_04_岩原鲤知识卡.md",
+        "chunks": 2,
+        "chars": 859
+      },
+      {
+        "doc_id": 5,
+        "filename": "sample_05_胭脂鱼知识卡.md",
+        "chunks": 2,
+        "chars": 851
+      },
+      {
+        "doc_id": 6,
+        "filename": "sample_06_水电开发与鱼类影响.md",
+        "chunks": 2,
+        "chars": 1138
+      },
+      {
+        "doc_id": 7,
+        "filename": "sample_07_采样与数据分析方法.md",
+        "chunks": 2,
+        "chars": 948
+      },
+      {
+        "doc_id": 8,
+        "filename": "sample_08_早期资源监测方法.md",
+        "chunks": 2,
+        "chars": 984
+      },
+      {
+        "doc_id": 9,
+        "filename": "sample_09_增殖放流与过鱼设施.md",
+        "chunks": 2,
+        "chars": 915
+      },
+      {
+        "doc_id": 10,
+        "filename": "sample_10_流域概况与河段特征.md",
+        "chunks": 2,
+        "chars": 839
+      },
+      {
+        "doc_id": 11,
+        "filename": "sample_11_外来鱼类与过度捕捞.md",
+        "chunks": 2,
+        "chars": 908
+      },
+      {
+        "doc_id": 12,
+        "filename": "sample_12_评测与检索指标说明.md",
+        "chunks": 2,
+        "chars": 950
+      }
+    ],
+    "skipped_files": [],
+    "question_counts": {
+      "total": 40,
+      "answerable": 32,
+      "refusal": 8
+    }
+  },
+  "retrieval": {
+    "bm25": {
+      "aggregate": {
+        "n": 32,
+        "mrr": 0.9531,
+        "hit@1": 0.9062,
+        "ndcg@1": 0.9062,
+        "hit@3": 1.0,
+        "ndcg@3": 0.9578,
+        "hit@5": 1.0,
+        "ndcg@5": 0.966
+      },
+      "by_type": {
+        "事实型": {
+          "n": 14,
+          "mrr": 0.8929,
+          "hit@1": 0.7857,
+          "ndcg@1": 0.7857,
+          "hit@3": 1.0,
+          "ndcg@3": 0.9035,
+          "hit@5": 1.0,
+          "ndcg@5": 0.9223
+        },
+        "方法型": {
+          "n": 18,
+          "mrr": 1.0,
+          "hit@1": 1.0,
+          "ndcg@1": 1.0,
+          "hit@3": 1.0,
+          "ndcg@3": 1.0,
+          "hit@5": 1.0,
+          "ndcg@5": 1.0
+        }
+      }
+    },
+    "vector": {
+      "aggregate": {
+        "n": 32,
+        "mrr": 0.888,
+        "hit@1": 0.8125,
+        "ndcg@1": 0.8125,
+        "hit@3": 0.9688,
+        "ndcg@3": 0.9004,
+        "hit@5": 1.0,
+        "ndcg@5": 0.9138
+      },
+      "by_type": {
+        "事实型": {
+          "n": 14,
+          "mrr": 0.8929,
+          "hit@1": 0.7857,
+          "ndcg@1": 0.7857,
+          "hit@3": 1.0,
+          "ndcg@3": 0.9209,
+          "hit@5": 1.0,
+          "ndcg@5": 0.9209
+        },
+        "方法型": {
+          "n": 18,
+          "mrr": 0.8843,
+          "hit@1": 0.8333,
+          "ndcg@1": 0.8333,
+          "hit@3": 0.9444,
+          "ndcg@3": 0.8844,
+          "hit@5": 1.0,
+          "ndcg@5": 0.9084
+        }
+      }
+    },
+    "hybrid_0.7/0.3": {
+      "aggregate": {
+        "n": 32,
+        "mrr": 0.9844,
+        "hit@1": 0.9688,
+        "ndcg@1": 0.9688,
+        "hit@3": 1.0,
+        "ndcg@3": 0.9904,
+        "hit@5": 1.0,
+        "ndcg@5": 0.9904
+      },
+      "by_type": {
+        "事实型": {
+          "n": 14,
+          "mrr": 0.9643,
+          "hit@1": 0.9286,
+          "ndcg@1": 0.9286,
+          "hit@3": 1.0,
+          "ndcg@3": 0.9781,
+          "hit@5": 1.0,
+          "ndcg@5": 0.9781
+        },
+        "方法型": {
+          "n": 18,
+          "mrr": 1.0,
+          "hit@1": 1.0,
+          "ndcg@1": 1.0,
+          "hit@3": 1.0,
+          "ndcg@3": 1.0,
+          "hit@5": 1.0,
+          "ndcg@5": 1.0
+        }
+      }
+    },
+    "hybrid_0.5/0.5": {
+      "aggregate": {
+        "n": 32,
+        "mrr": 0.9844,
+        "hit@1": 0.9688,
+        "ndcg@1": 0.9688,
+        "hit@3": 1.0,
+        "ndcg@3": 0.9904,
+        "hit@5": 1.0,
+        "ndcg@5": 0.9904
+      },
+      "by_type": {
+        "事实型": {
+          "n": 14,
+          "mrr": 0.9643,
+          "hit@1": 0.9286,
+          "ndcg@1": 0.9286,
+          "hit@3": 1.0,
+          "ndcg@3": 0.9781,
+          "hit@5": 1.0,
+          "ndcg@5": 0.9781
+        },
+        "方法型": {
+          "n": 18,
+          "mrr": 1.0,
+          "hit@1": 1.0,
+          "ndcg@1": 1.0,
+          "hit@3": 1.0,
+          "ndcg@3": 1.0,
+          "hit@5": 1.0,
+          "ndcg@5": 1.0
+        }
+      }
+    },
+    "hybrid_0.3/0.7": {
+      "aggregate": {
+        "n": 32,
+        "mrr": 0.9688,
+        "hit@1": 0.9375,
+        "ndcg@1": 0.9375,
+        "hit@3": 1.0,
+        "ndcg@3": 0.9789,
+        "hit@5": 1.0,
+        "ndcg@5": 0.9789
+      },
+      "by_type": {
+        "事实型": {
+          "n": 14,
+          "mrr": 0.9286,
+          "hit@1": 0.8571,
+          "ndcg@1": 0.8571,
+          "hit@3": 1.0,
+          "ndcg@3": 0.9517,
+          "hit@5": 1.0,
+          "ndcg@5": 0.9517
+        },
+        "方法型": {
+          "n": 18,
+          "mrr": 1.0,
+          "hit@1": 1.0,
+          "ndcg@1": 1.0,
+          "hit@3": 1.0,
+          "ndcg@3": 1.0,
+          "hit@5": 1.0,
+          "ndcg@5": 1.0
+        }
+      }
+    }
+  },
+  "llm_eval": {
+    "status": "ok",
+    "reason": "",
+    "metrics": {
+      "answerable_n": 32,
+      "refusal_n": 8,
+      "answer_keyword_rate": 1.0,
+      "answered_with_citation_rate": 1.0,
+      "false_refusal_rate": 0.0,
+      "refusal_accuracy": 1.0,
+      "citation_marker_total": 149,
+      "citation_marker_invalid": 0,
+      "citation_valid_rate": 1.0
+    }
+  }
+}

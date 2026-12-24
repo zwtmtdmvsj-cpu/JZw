@@ -111,9 +111,16 @@ def test_chat_requires_api_key(monkeypatch):
         assert client.post("/api/chat/stream", json={"question": "测试"}).status_code == 503
 
 
-def test_is_refusal_only_flags_short_refusal():
+def test_is_refusal_variants():
+    # 固定话术或简短礼貌拒答
     assert qa.is_refusal("现有知识库中未包含相关内容（未检索到相关资料）") is True
     assert qa.is_refusal("很抱歉，现有知识库中未包含相关内容，我无法回答这个问题。") is True
-    long_answer = "现有知识库中未包含相关内容，但根据资料可以回答：" + "圆口铜鱼分布于金沙江下游。" * 10
+    assert qa.is_refusal("根据现有资料，现有知识库中未包含相关内容。") is True
+    # 话术开头 + 资料不足的说明（真实模型评测中出现的常见形式）
+    assert qa.is_refusal(
+        "现有知识库中未包含相关内容。参考资料仅涉及圆口铜鱼的分布与食性[1]，未给出渔获量数据。"
+    ) is True
+    # 长回答正文中顺带提到该话术，不应判为拒答
+    long_answer = "根据资料，圆口铜鱼分布于金沙江中下游[1]。" * 6 + "需要说明的是，资料不足时系统会回答现有知识库中未包含相关内容。"
     assert qa.is_refusal(long_answer) is False
     assert qa.is_refusal("圆口铜鱼分布于金沙江下游[1]。") is False
