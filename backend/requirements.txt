@@ -6,3 +6,7 @@ python-dotenv==1.2.4
 pymupdf==2.3
 python-docx==1.2.0
 python-multipart==0.0.37
+chromadb==1.5.9
+tokenizers==1.0.0
+onnxruntime==1.32.0
+numpy==2.5.5

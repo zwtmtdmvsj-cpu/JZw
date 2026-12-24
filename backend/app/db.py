@@ -33,3 +33,12 @@ def db_ok() -> bool:
         return True
     except Exception:
         return False
+
+
+def get_db():
+    """FastAPI 依赖：每个请求一个数据库会话。"""
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()

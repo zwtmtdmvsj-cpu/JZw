@@ -20,7 +20,9 @@ A lightweight, reproducible RAG knowledge base for endemic fish conservation in 
 - [x] 项目骨架、目录规范、`AGENTS.md` AI 协同规约
 - [x] FastAPI 后端骨架 + SQLite 自动建表（documents / sessions / messages）+ `GET /api/health`
 - [x] 文档解析与中文分块（PDF/DOCX/TXT/MD，chunk_size=700 / overlap=120，PDF 保留页码）+ `POST /api/document/parse` 上传预览接口
-- [ ] Chroma 向量库入库 + 混合检索
+- [x] Chroma 向量库入库（`POST /api/document/ingest`、列表/删除/重建）
+- [x] 向量 Top-K 检索（`POST /api/retrieve`，bge-small-zh ONNX 本地向量化）
+- [ ] BM25 + 向量混合检索
 - [ ] 流式问答 + 引用来源 + 拒答
 - [ ] Vue3 前端（问答页 / 知识库管理页 / 首页）
 - [ ] 40 题评测集与消融表
@@ -72,6 +74,16 @@ JZw/
 - Node.js 20 LTS 及以上（前端阶段使用）
 - Git
 
+### 下载向量模型（首次必须，约 91 MB）
+
+模型文件不进 git，首次运行前执行：
+
+```bash
+python scripts/download_model.py
+```
+
+脚本会从 `https://hf-mirror.com` 下载 `bge-small-zh-v1.5` 的 `tokenizer.json` 与 `model.onnx` 到 `models/bge-small-zh-v1.5-onnx/`（已存在则跳过；也可用 `--mirror` 换源）。
+
 ### 启动后端
 
 ```bash
@@ -95,6 +107,8 @@ cd backend
 
 - 健康检查：<http://127.0.0.1:8000/api/health>
 - 接口文档：<http://127.0.0.1:8000/docs>
+- 上传入库示例：`curl.exe -F "file=@D:\某文档.pdf" -F "tag=圆口铜鱼" http://127.0.0.1:8000/api/document/ingest`
+- 检索示例：`curl.exe -X POST http://127.0.0.1:8000/api/retrieve -H "Content-Type: application/json" -d "{\"query\":\"圆口铜鱼在哪些河段有记录\",\"top_k\":3}"`
 
 首次启动会自动创建 `data/` 目录与 `data/app.db`（含 documents / sessions / messages 三张表）。
 

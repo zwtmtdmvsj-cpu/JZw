@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import settings
 from .db import db_ok, init_db
-from .routers import documents
+from .routers import documents, retrieve
 
 
 @asynccontextmanager
@@ -17,6 +17,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title=settings.app_name, version=settings.app_version, lifespan=lifespan)
 app.include_router(documents.router)
+app.include_router(retrieve.router)
 
 app.add_middleware(
     CORSMiddleware,

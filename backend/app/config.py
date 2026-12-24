@@ -30,6 +30,20 @@ class Settings(BaseSettings):
     chunk_size: int = 700
     chunk_overlap: int = 120
 
+    # 向量化与向量库
+    embed_mode: str = "onnx"  # onnx = 本地 bge-small-zh；openai = 在线兼容接口（后续支持）
+    embed_model_dir: str = "models/bge-small-zh-v1.5-onnx"
+    embed_dim: int = 512
+
+    @property
+    def embed_model_path(self) -> Path:
+        p = Path(self.embed_model_dir)
+        return p if p.is_absolute() else ROOT_DIR / p
+
+    @property
+    def vector_db_dir(self) -> Path:
+        return self.data_dir / "vector_db"
+
     @property
     def db_path(self) -> Path:
         return self.data_dir / "app.db"
