@@ -26,6 +26,10 @@ class Settings(BaseSettings):
     # 演示模式：无密钥时使用预置向量库 + 缓存问答
     demo_mode: bool = True
 
+    # 分块参数
+    chunk_size: int = 700
+    chunk_overlap: int = 120
+
     @property
     def db_path(self) -> Path:
         return self.data_dir / "app.db"

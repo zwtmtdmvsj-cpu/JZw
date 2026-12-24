@@ -19,7 +19,7 @@ A lightweight, reproducible RAG knowledge base for endemic fish conservation in 
 
 - [x] 项目骨架、目录规范、`AGENTS.md` AI 协同规约
 - [x] FastAPI 后端骨架 + SQLite 自动建表（documents / sessions / messages）+ `GET /api/health`
-- [ ] 文档解析与中文分块（下一步）
+- [x] 文档解析与中文分块（PDF/DOCX/TXT/MD，chunk_size=700 / overlap=120，PDF 保留页码）+ `POST /api/document/parse` 上传预览接口
 - [ ] Chroma 向量库入库 + 混合检索
 - [ ] 流式问答 + 引用来源 + 拒答
 - [ ] Vue3 前端（问答页 / 知识库管理页 / 首页）
