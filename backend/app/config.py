@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     llm_base_url: str = ""
     llm_api_key: str = ""
     llm_model: str = ""
+    llm_temperature: float = 0.2
+    llm_timeout: float = 60.0
 
     # 演示模式：无密钥时使用预置向量库 + 缓存问答
     demo_mode: bool = True
