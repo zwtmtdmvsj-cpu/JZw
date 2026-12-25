@@ -237,9 +237,9 @@ function errorHtml(errText) {
   const logFile = path.join(dataDir, 'logs', 'backend.log');
   return (
     '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>启动失败</title><style>' +
-    'body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:#edf3f9;color:#162c42;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}' +
-    '.card{max-width:600px;padding:32px 34px;border-radius:26px;background:rgba(255,255,255,.82);border:1px solid rgba(255,255,255,.95);box-shadow:0 18px 48px rgba(18,40,64,.18);line-height:1.8}' +
-    'h1{font-size:19px;margin:0 0 10px}code{background:rgba(26,53,80,.08);padding:2px 6px;border-radius:6px;word-break:break-all}' +
+    'body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:#f7f3d8;color:#1f3310;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}' +
+    '.card{max-width:600px;padding:32px 34px;border-radius:26px;background:rgba(255,255,255,.82);border:1px solid rgba(255,255,255,.95);box-shadow:0 18px 48px rgba(20,40,10,.18);line-height:1.8}' +
+    'h1{font-size:19px;margin:0 0 10px}code{background:rgba(30,56,16,.08);padding:2px 6px;border-radius:6px;word-break:break-all}' +
     'pre{white-space:pre-wrap;word-break:break-all;font-size:12px;color:#8a3a34;background:rgba(252,232,230,.72);padding:10px 12px;border-radius:12px}' +
     '</style></head><body><div class="card"><h1>知识库服务启动失败</h1>' +
     `<p>请查看日志：<code>${esc(logFile)}</code></p>` +
@@ -279,7 +279,7 @@ async function start() {
       width: 720,
       height: 520,
       title: APP_TITLE,
-      backgroundColor: '#edf3f9',
+      backgroundColor: '#f7f3d8',
       icon: iconPath(),
       webPreferences: { sandbox: true, contextIsolation: true },
     });
@@ -295,7 +295,7 @@ async function start() {
     minHeight: 660,
     show: false,
     title: APP_TITLE,
-    backgroundColor: '#edf3f9',
+    backgroundColor: '#f7f3d8',
     icon: iconPath(),
     autoHideMenuBar: true,
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false },
