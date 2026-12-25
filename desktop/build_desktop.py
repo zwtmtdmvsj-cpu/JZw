@@ -101,10 +101,10 @@ def apply_icon_and_meta() -> None:
     log("已写入图标与版本信息")
 
 
-def move_aside(path: Path) -> None:
-    """把旧目录改名留存（不直接删除，避免大目录批量删除被环境安全策略拦截）。"""
+def move_aside(path: Path) -> Path | None:
+    """把旧目录改名留存（不直接删除，避免大目录批量删除被环境安全策略拦截）。返回改名后的路径。"""
     if not path.exists():
-        return
+        return None
     stamp = time.strftime("%Y%m%d_%H%M%S")
     target = path.with_name(f"{path.name}_old_{stamp}")
     n = 1
@@ -113,6 +113,22 @@ def move_aside(path: Path) -> None:
         n += 1
     path.rename(target)
     log(f"旧目录已改名保留：{target}")
+    return target
+
+
+def carry_over_user_data(old: Path, new: Path) -> None:
+    """把旧发布目录里的用户数据（.env、data/）带到新目录，避免重新组装后丢失 API Key / 会话 / 向量库。"""
+    moved: list[str] = []
+    env_old = old / ".env"
+    if env_old.exists():
+        shutil.copy2(env_old, new / ".env")
+        moved.append(".env")
+    data_old = old / "data"
+    if data_old.exists():
+        shutil.copytree(data_old, new / "data", dirs_exist_ok=True)
+        moved.append("data/")
+    if moved:
+        log(f"已从旧目录保留用户数据：{'、'.join(moved)}（来源：{old}）")
 
 
 def build_backend() -> Path:
@@ -167,11 +183,12 @@ def assemble() -> None:
 
     release_parent = RELEASE.parent
     in_place = False
+    old_release: Path | None = None
     if RELEASE.exists():
         try:
-            move_aside(release_parent)
+            old_release = move_aside(release_parent)
         except OSError as exc:
-            # 旧目录里有被占用的文件（如 data 被其他进程打开）时无法改名：改为原地覆盖组装
+            # 旧目录里有被占用的文件（运行中的软件会锁住 exe / data）时无法改名：改为原地覆盖组装
             in_place = True
             log(f"[warn] 旧发布目录无法改名（{exc}），改为原地覆盖组装：{RELEASE}")
     release_parent.mkdir(parents=True, exist_ok=True)
@@ -199,8 +216,19 @@ def assemble() -> None:
     jzw = RELEASE / "resources" / "jzw"
     copytree(BACKEND_BUILD, jzw / "backend")
     copytree(ROOT / "models" / "bge-small-zh-v1.5-onnx", jzw / "models" / "bge-small-zh-v1.5-onnx")
-    copytree(ROOT / "frontend" / "dist", jzw / "frontend" / "dist")
+    # 前端产物先清掉旧文件，避免不同 hash 的旧 bundle 残留在 dist/assets 里
+    fe_dst = jzw / "frontend" / "dist"
+    if fe_dst.exists():
+        try:
+            shutil.rmtree(fe_dst)
+        except OSError as exc:
+            log(f"[warn] 旧前端产物无法清理（{exc}），将直接覆盖写入")
+    copytree(ROOT / "frontend" / "dist", fe_dst)
     copytree(ROOT / "seed", jzw / "seed")
+
+    # 4) 旧目录里的用户数据（.env / data）迁回新目录（原地覆盖模式下原数据本来就在）
+    if old_release is not None and not in_place:
+        carry_over_user_data(old_release, RELEASE)
 
     # 4) 说明文件（不放 .env）
     (RELEASE / "使用说明.txt").write_text(

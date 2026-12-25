@@ -115,10 +115,14 @@
             <div class="form-row">
               <label class="form-label">{{ t('settings.theme') }}</label>
               <div class="form-ctl">
-                <div class="readonly-pill">
-                  <el-icon><Sunny /></el-icon>
-                  <span>{{ t('settings.themeValue') }}</span>
-                </div>
+                <el-radio-group v-model="themeChoice" class="lang-radio theme-radio" @change="changeTheme">
+                  <el-radio-button value="light">
+                    <el-icon style="margin-right: 4px; vertical-align: -2px"><Sunny /></el-icon>{{ t('settings.themeLight') }}
+                  </el-radio-button>
+                  <el-radio-button value="dark">
+                    <el-icon style="margin-right: 4px; vertical-align: -2px"><Moon /></el-icon>{{ t('settings.themeDark') }}
+                  </el-radio-button>
+                </el-radio-group>
                 <div class="form-hint">{{ t('settings.themeHint') }}</div>
               </div>
             </div>
@@ -346,6 +350,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api } from '../api'
 import { SUPPORTED_LANGS, locale, setLocale, t } from '../i18n'
+import { theme, setTheme } from '../theme'
 
 const tabs = [
   { id: 'general', label: 'settings.tabGeneral', icon: 'Setting' },
@@ -360,6 +365,7 @@ const saving = ref(false)
 const testing = ref(false)
 const loadError = ref('')
 const langChoice = ref(locale.value)
+const themeChoice = ref(theme.value)
 
 const saved = reactive({
   llm_base_url: '',
@@ -426,6 +432,10 @@ watch(locale, (v) => {
   langChoice.value = v
 })
 
+watch(theme, (v) => {
+  themeChoice.value = v
+})
+
 function presetLabel(p) {
   const key = `settings.preset.${p.id}`
   const text = t(key)
@@ -484,6 +494,13 @@ function changeLang(v) {
   if (!v || v === locale.value) return
   setLocale(v)
   ElMessage.success(t('settings.languageChanged'))
+}
+
+function changeTheme(v) {
+  if (!v || v === theme.value) return
+  setTheme(v)
+  const name = v === 'dark' ? t('settings.themeDark') : t('settings.themeLight')
+  ElMessage.success(t('settings.themeChanged', { name }))
 }
 
 function onPresetChange(id) {

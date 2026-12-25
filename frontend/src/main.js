@@ -6,7 +6,12 @@ import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 
 import App from './App.vue'
 import router from './router'
+import { applyTheme } from './theme'
+import { applyDocumentLang } from './i18n'
 import './styles.css'
+
+applyTheme()
+applyDocumentLang()
 
 const app = createApp(App)
 for (const [name, comp] of Object.entries(ElementPlusIconsVue)) {
