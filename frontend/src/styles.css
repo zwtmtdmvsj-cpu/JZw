@@ -34,7 +34,8 @@
 
   /* 可切换主题令牌（浅色默认；深色主题在 html[data-theme="dark"] 覆盖） */
   --glass-rgb: 255 255 255;
-  --glass-k: 1;
+  /* 浅色面板略提高不透明度：在深绿渐变上仍保持暖白玻璃质感与深色文字对比度 */
+  --glass-k: 1.5;
   --line-rgb: 30 56 16;
   --shadow-rgb: 20 40 10;
   --brand-rgb: 60 122 23;
@@ -190,33 +191,21 @@ html[data-theme="dark"] {
   --el-fill-color-dark: rgb(255 255 255 / 0.12);
 }
 
+/* 背景渐变：rgb(4,37,9) → rgb(9,66,23) → rgb(22,95,57) → rgb(81,143,92) → rgb(188,213,172) */
 html[data-theme="dark"] body {
-  background: linear-gradient(135deg, #0b1206 0%, #111b0b 40%, #162310 74%, #0c1408 100%);
+  background: linear-gradient(
+    135deg,
+    rgb(4, 37, 9) 0%,
+    rgb(9, 66, 23) 25%,
+    rgb(22, 95, 57) 50%,
+    rgb(81, 143, 92) 75%,
+    rgb(188, 213, 172) 100%
+  );
 }
 
-/* 背景光斑：浅色柔光 → 深色环境光（舍勒绿 / 马丁绿 / 蒸栗色） */
-html[data-theme="dark"] .liquid-bg .blob {
-  opacity: 0.5;
-}
-
-html[data-theme="dark"] .blob-a {
-  background: radial-gradient(circle at 35% 35%, rgba(60, 122, 23, 0.5), rgba(60, 122, 23, 0) 68%);
-}
-
-html[data-theme="dark"] .blob-b {
-  background: radial-gradient(circle at 60% 40%, rgba(187, 199, 115, 0.22), rgba(187, 199, 115, 0) 68%);
-}
-
-html[data-theme="dark"] .blob-c {
-  background: radial-gradient(circle at 50% 50%, rgba(248, 242, 199, 0.16), rgba(248, 242, 199, 0) 68%);
-}
-
-html[data-theme="dark"] .blob-d {
-  background: radial-gradient(circle at 50% 50%, rgba(78, 140, 37, 0.35), rgba(78, 140, 37, 0) 68%);
-}
-
-html[data-theme="dark"] .glass-noise {
-  opacity: 0.035;
+/* 深色主题：在给定渐变上叠一层夜色遮罩（只压暗、不改变色相），保证暗色玻璃与浅色文字可读 */
+html[data-theme="dark"] .liquid-bg {
+  background: linear-gradient(135deg, rgba(3, 14, 8, 0.72) 0%, rgba(3, 14, 8, 0.68) 50%, rgba(3, 14, 8, 0.72) 100%);
 }
 
 /* 固定浅色底的小标签 / 图标 */
@@ -278,7 +267,7 @@ html[data-theme="dark"] .el-loading-mask {
 
 /* 输入区底部渐隐遮罩 */
 html[data-theme="dark"] .composer-wrap {
-  background: linear-gradient(to top, rgba(9, 15, 6, 0.82) 55%, rgba(9, 15, 6, 0));
+  background: linear-gradient(to top, rgba(4, 20, 9, 0.46) 45%, rgba(4, 20, 9, 0));
 }
 
 html[data-theme="dark"] .composer:focus-within {
@@ -395,7 +384,14 @@ body,
 body {
   font-family: var(--el-font-family);
   color: var(--ink-900);
-  background: linear-gradient(135deg, #f8f3d2 0%, #f5f4da 38%, #e9efd6 70%, #f7f1c8 100%);
+  background: linear-gradient(
+    135deg,
+    rgb(4, 37, 9) 0%,
+    rgb(9, 66, 23) 25%,
+    rgb(22, 95, 57) 50%,
+    rgb(81, 143, 92) 75%,
+    rgb(188, 213, 172) 100%
+  );
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -426,7 +422,9 @@ a {
   background-clip: content-box;
 }
 
-/* ---------- 液态背景 ---------- */
+/* ---------- 液态背景 ----------
+   底色直接由 body 的 5 段 RGB 渐变承担（与 WebGL paintComposeRT 的渐变一致）；
+   .liquid-bg 仅保留一层极淡颗粒，让背景有纸感而不改变给定渐变的观感。 */
 .liquid-bg {
   position: fixed;
   inset: 0;
@@ -435,95 +433,14 @@ a {
   pointer-events: none;
 }
 
-.liquid-bg .blob {
-  position: absolute;
-  display: block;
-  border-radius: 50%;
-  filter: blur(78px) saturate(125%);
-  opacity: 0.55;
-  mix-blend-mode: normal;
-  will-change: transform;
-}
-
-.blob-a {
-  width: 56vw;
-  height: 56vw;
-  left: -14vw;
-  top: -18vw;
-  background: radial-gradient(circle at 35% 35%, rgba(187, 199, 115, 0.85), rgba(187, 199, 115, 0) 68%);
-  animation: drift-a 26s ease-in-out infinite alternate;
-}
-.blob-b {
-  width: 48vw;
-  height: 48vw;
-  right: -12vw;
-  top: -10vw;
-  background: radial-gradient(circle at 60% 40%, rgba(60, 122, 23, 0.3), rgba(60, 122, 23, 0) 68%);
-  animation: drift-b 32s ease-in-out infinite alternate;
-}
-.blob-c {
-  width: 50vw;
-  height: 50vw;
-  left: 24vw;
-  bottom: -28vw;
-  background: radial-gradient(circle at 50% 50%, rgba(248, 242, 199, 0.95), rgba(248, 242, 199, 0) 68%);
-  animation: drift-c 29s ease-in-out infinite alternate;
-}
-.blob-d {
-  width: 34vw;
-  height: 34vw;
-  right: 6vw;
-  bottom: -16vw;
-  background: radial-gradient(circle at 50% 50%, rgba(143, 179, 90, 0.45), rgba(143, 179, 90, 0) 68%);
-  animation: drift-d 24s ease-in-out infinite alternate;
-}
-
-/* 细微颗粒让玻璃面有磨砂质感（不干扰文字） */
+/* 细微颗粒（不干扰文字，也不改变渐变颜色） */
 .glass-noise {
   position: absolute;
   inset: 0;
-  opacity: 0.05;
+  opacity: 0.035;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
 }
 
-@keyframes drift-a {
-  from {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  to {
-    transform: translate3d(6vw, 4vw, 0) scale(1.08);
-  }
-}
-@keyframes drift-b {
-  from {
-    transform: translate3d(0, 0, 0) scale(1.05);
-  }
-  to {
-    transform: translate3d(-5vw, 5vw, 0) scale(0.96);
-  }
-}
-@keyframes drift-c {
-  from {
-    transform: translate3d(0, 0, 0) scale(0.96);
-  }
-  to {
-    transform: translate3d(-7vw, -4vw, 0) scale(1.06);
-  }
-}
-@keyframes drift-d {
-  from {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  to {
-    transform: translate3d(4vw, -5vw, 0) scale(1.1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .liquid-bg .blob {
-    animation: none !important;
-  }
-}
 
 /* ---------- 应用骨架 ---------- */
 .app-shell {
@@ -773,17 +690,20 @@ a {
   padding: 26px 34px 10px;
 }
 
+/* 页头直接位于深绿渐变背景上：改用蒸栗色暖白文字保证对比度 */
 .page-title {
   font-size: 24px;
   font-weight: 700;
-  color: var(--ink-900);
+  color: var(--cream-500);
+  text-shadow: 0 1px 2px rgba(4, 20, 8, 0.45);
   margin: 0;
   letter-spacing: -0.02em;
 }
 
 .page-desc {
   font-size: 13px;
-  color: var(--ink-500);
+  color: rgba(248, 242, 199, 0.86);
+  text-shadow: 0 1px 2px rgba(4, 20, 8, 0.35);
   margin: 6px 0 0;
 }
 
@@ -1264,6 +1184,7 @@ a {
   color: var(--brand-700);
   background: none;
   border: none;
+  border-radius: 999px;
   padding: 0;
   cursor: pointer;
 }
@@ -1271,7 +1192,7 @@ a {
 /* 输入区 */
 .composer-wrap {
   padding: 8px 30px 20px;
-  background: linear-gradient(to top, rgba(247, 243, 214, 0.82) 55%, rgba(247, 243, 214, 0));
+  background: linear-gradient(to top, rgba(4, 37, 9, 0.26) 35%, rgba(4, 37, 9, 0));
 }
 
 .composer {
@@ -2284,4 +2205,291 @@ a {
   .settings-tab {
     padding: 8px 12px;
   }
+}
+
+/* ==========================================================================
+   液态玻璃按钮（WebGL Liquid Glass · 三层 Background → Glass → Content）
+   - 背景层由 liquid/index.js 渲染到 paintComposeRT（5 段 RGB 渐变 + 面板合成 + mipmap）
+   - 玻璃层按 SDF 高度场 / 双界面折射 / Face·Inner·Outer 三路采样 / 色散 / GGX BRDF 绘制
+     到按钮内部的 .lg-surface 画布（z-index:-1 位于文字/图标之下）
+   - 文字、图标、命中区仍是 DOM（Content 层），不参与折射与模糊；按钮配色由 --lg-tint-* 保持
+   - 无 WebGL2 时 html 不带 .lg-on，以下 .lg-host 规则不生效，自动回退上面的 CSS 玻璃
+   ========================================================================== */
+
+/* ---------- 面板材质参数：合成进 paintComposeRT 的透明度（上/下）---------- */
+.sidebar { --lg-panel-a: 0.72; --lg-panel-b: 0.42; }
+.panel { --lg-panel-a: 0.68; --lg-panel-b: 0.40; }
+.hero { --lg-panel-a: 0.62; --lg-panel-b: 0.30; }
+.chat-top { --lg-panel-a: 0.68; --lg-panel-b: 0.38; }
+.composer { --lg-panel-a: 0.76; --lg-panel-b: 0.50; }
+.bubble-assistant { --lg-panel-a: 0.72; --lg-panel-b: 0.46; }
+.settings-tabs { --lg-panel-a: 0.42; --lg-panel-b: 0.42; }
+.stat-card { --lg-panel-a: 0.72; --lg-panel-b: 0.42; }
+.evidence-card { --lg-panel-a: 0.66; --lg-panel-b: 0.42; }
+.el-message-box { --lg-panel-a: 0.68; --lg-panel-b: 0.68; }
+.el-dialog { --lg-panel-a: 0.66; --lg-panel-b: 0.56; }
+
+/* ---------- 按钮配色令牌（保持各按钮原有配色，仅把“底”换成液态玻璃材质）---------- */
+.el-button {
+  --lg-tint-a: 255 252 240;
+  --lg-tint-b: 236 238 214;
+  --lg-tint-alpha: 0.56;
+}
+.el-button--primary:not(.is-link):not(.is-text):not(.is-plain) {
+  --lg-tint-a: 60 122 23;
+  --lg-tint-b: 36 77 12;
+  --lg-tint-alpha: 0.88;
+}
+.el-button--primary.is-plain {
+  --lg-tint-a: 240 246 226;
+  --lg-tint-b: 204 222 172;
+  --lg-tint-alpha: 0.62;
+}
+.el-button--success:not(.is-link):not(.is-text):not(.is-plain) {
+  --lg-tint-a: 60 122 23;
+  --lg-tint-b: 36 77 12;
+  --lg-tint-alpha: 0.88;
+}
+.el-button--warning:not(.is-link):not(.is-text):not(.is-plain) {
+  --lg-tint-a: 196 148 58;
+  --lg-tint-b: 150 104 32;
+  --lg-tint-alpha: 0.88;
+}
+.el-button--danger:not(.is-link):not(.is-text):not(.is-plain) {
+  --lg-tint-a: 204 80 72;
+  --lg-tint-b: 148 44 38;
+  --lg-tint-alpha: 0.88;
+}
+.el-button--info:not(.is-link):not(.is-text):not(.is-plain) {
+  --lg-tint-a: 124 142 106;
+  --lg-tint-b: 84 100 68;
+  --lg-tint-alpha: 0.88;
+}
+.el-button--success.is-plain {
+  --lg-tint-a: 240 246 226;
+  --lg-tint-b: 204 222 172;
+  --lg-tint-alpha: 0.62;
+}
+.el-button--warning.is-plain {
+  --lg-tint-a: 252 247 222;
+  --lg-tint-b: 240 228 178;
+  --lg-tint-alpha: 0.66;
+}
+.el-button--danger.is-plain {
+  --lg-tint-a: 253 240 234;
+  --lg-tint-b: 244 208 198;
+  --lg-tint-alpha: 0.62;
+}
+.el-button--info.is-plain {
+  --lg-tint-a: 244 246 230;
+  --lg-tint-b: 224 232 204;
+  --lg-tint-alpha: 0.6;
+}
+.el-button.is-link,
+.el-button.is-text {
+  --lg-tint-a: 255 252 240;
+  --lg-tint-b: 236 238 214;
+  --lg-tint-alpha: 0.36;
+}
+
+.settings-tab {
+  --lg-tint-a: 255 252 240;
+  --lg-tint-b: 236 238 214;
+  --lg-tint-alpha: 0.4;
+  --lg-active-tint-a: 255 255 250;
+  --lg-active-tint-b: 232 240 212;
+  --lg-active-tint-alpha: 0.86;
+}
+.lang-radio .el-radio-button {
+  --lg-tint-a: 255 252 240;
+  --lg-tint-b: 236 238 214;
+  --lg-tint-alpha: 0.5;
+  --lg-active-tint-a: 60 122 23;
+  --lg-active-tint-b: 35 74 13;
+  --lg-active-tint-alpha: 0.9;
+}
+.sample-card {
+  --lg-tint-a: 255 252 240;
+  --lg-tint-b: 232 238 210;
+  --lg-tint-alpha: 0.5;
+}
+.evidence-toggle {
+  --lg-tint-a: 255 252 240;
+  --lg-tint-b: 236 238 214;
+  --lg-tint-alpha: 0.54;
+}
+.evidence-card .ev-more {
+  --lg-tint-a: 255 252 240;
+  --lg-tint-b: 236 238 214;
+  --lg-tint-alpha: 0.32;
+}
+.session-item .s-del {
+  --lg-tint-a: 255 252 240;
+  --lg-tint-b: 236 238 214;
+  --lg-tint-alpha: 0.62;
+}
+
+/* ---------- 深色主题：清玻璃改为深林墨绿玻璃（浅色文字仍清晰），主按钮保持舍勒绿 ---------- */
+html[data-theme="dark"] .el-button {
+  --lg-tint-a: 38 60 26;
+  --lg-tint-b: 16 30 10;
+  --lg-tint-alpha: 0.62;
+}
+html[data-theme="dark"] .el-button--primary:not(.is-link):not(.is-text):not(.is-plain) {
+  --lg-tint-a: 66 134 28;
+  --lg-tint-b: 28 60 11;
+  --lg-tint-alpha: 0.86;
+}
+html[data-theme="dark"] .el-button--primary.is-plain {
+  --lg-tint-a: 58 96 34;
+  --lg-tint-b: 28 56 16;
+  --lg-tint-alpha: 0.7;
+}
+html[data-theme="dark"] .el-button--success:not(.is-link):not(.is-text):not(.is-plain) {
+  --lg-tint-a: 66 134 28;
+  --lg-tint-b: 28 60 11;
+  --lg-tint-alpha: 0.86;
+}
+html[data-theme="dark"] .el-button--warning:not(.is-link):not(.is-text):not(.is-plain) {
+  --lg-tint-a: 176 128 46;
+  --lg-tint-b: 118 80 22;
+  --lg-tint-alpha: 0.86;
+}
+html[data-theme="dark"] .el-button--danger:not(.is-link):not(.is-text):not(.is-plain) {
+  --lg-tint-a: 190 70 62;
+  --lg-tint-b: 128 36 30;
+  --lg-tint-alpha: 0.86;
+}
+html[data-theme="dark"] .el-button--info:not(.is-link):not(.is-text):not(.is-plain) {
+  --lg-tint-a: 110 128 94;
+  --lg-tint-b: 68 84 54;
+  --lg-tint-alpha: 0.86;
+}
+html[data-theme="dark"] .el-button--success.is-plain {
+  --lg-tint-a: 58 96 34;
+  --lg-tint-b: 28 56 16;
+  --lg-tint-alpha: 0.7;
+}
+html[data-theme="dark"] .el-button--warning.is-plain {
+  --lg-tint-a: 78 62 24;
+  --lg-tint-b: 40 30 10;
+  --lg-tint-alpha: 0.68;
+}
+html[data-theme="dark"] .el-button--danger.is-plain {
+  --lg-tint-a: 88 32 26;
+  --lg-tint-b: 44 14 11;
+  --lg-tint-alpha: 0.68;
+}
+html[data-theme="dark"] .el-button--info.is-plain {
+  --lg-tint-a: 46 58 36;
+  --lg-tint-b: 22 32 16;
+  --lg-tint-alpha: 0.66;
+}
+html[data-theme="dark"] .el-button.is-link,
+html[data-theme="dark"] .el-button.is-text {
+  --lg-tint-a: 34 54 22;
+  --lg-tint-b: 16 30 10;
+  --lg-tint-alpha: 0.42;
+}
+html[data-theme="dark"] .settings-tab {
+  --lg-tint-a: 34 54 22;
+  --lg-tint-b: 14 26 9;
+  --lg-tint-alpha: 0.56;
+  --lg-active-tint-a: 86 152 40;
+  --lg-active-tint-b: 38 78 18;
+  --lg-active-tint-alpha: 0.82;
+}
+html[data-theme="dark"] .lang-radio .el-radio-button {
+  --lg-tint-a: 34 54 22;
+  --lg-tint-b: 14 26 9;
+  --lg-tint-alpha: 0.58;
+  --lg-active-tint-a: 70 136 30;
+  --lg-active-tint-b: 27 58 11;
+  --lg-active-tint-alpha: 0.9;
+}
+html[data-theme="dark"] .sample-card {
+  --lg-tint-a: 34 54 22;
+  --lg-tint-b: 14 26 9;
+  --lg-tint-alpha: 0.56;
+}
+html[data-theme="dark"] .evidence-toggle {
+  --lg-tint-a: 36 56 24;
+  --lg-tint-b: 14 26 9;
+  --lg-tint-alpha: 0.58;
+}
+html[data-theme="dark"] .evidence-card .ev-more {
+  --lg-tint-a: 34 54 22;
+  --lg-tint-b: 14 26 9;
+  --lg-tint-alpha: 0.38;
+}
+html[data-theme="dark"] .session-item .s-del {
+  --lg-tint-a: 38 60 26;
+  --lg-tint-b: 16 30 10;
+  --lg-tint-alpha: 0.6;
+}
+
+/* ---------- 宿主：透明化原 CSS 背景，玻璃由内部 .lg-surface 承担，文字/图标在最上层 ---------- */
+html.lg-on [data-lg-host] {
+  position: relative !important;
+  z-index: 0 !important;
+  overflow: visible !important;
+  background: transparent !important;
+  background-image: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transform: none !important;
+  transition: color 0.16s ease, opacity 0.16s ease !important;
+}
+
+html.lg-on [data-lg-host]:focus-visible {
+  outline: 2px solid rgba(248, 242, 199, 0.92);
+  outline-offset: 2px;
+}
+
+html.lg-on [data-lg-host].is-loading::before {
+  display: none !important;
+}
+
+html.lg-on [data-lg-host].is-disabled,
+html.lg-on [data-lg-host]:disabled {
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+/* 分段单选（语言 / 主题）：背景在 __inner 上，需单独透明化；宿主为外层 label */
+html.lg-on .el-radio-button {
+  overflow: visible !important;
+}
+
+html.lg-on .el-radio-button .el-radio-button__inner,
+html.lg-on .lang-radio .el-radio-button__inner,
+html.lg-on .lang-radio .el-radio-button__original-radio:checked + .el-radio-button__inner {
+  background: transparent !important;
+  background-image: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* 透明画布：z-index:-1 位于宿主内容之下（Content 永远是 DOM 文字 / 图标） */
+html.lg-on .lg-surface {
+  position: absolute !important;
+  display: block !important;
+  z-index: -1 !important;
+  pointer-events: none !important;
+  border: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+html.lg-on .evidence-card .ev-more {
+  padding: 1px 8px;
+  margin-left: -8px;
 }

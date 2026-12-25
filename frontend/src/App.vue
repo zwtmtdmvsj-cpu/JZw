@@ -1,12 +1,8 @@
 <template>
   <el-config-provider :locale="elLocale">
     <div class="app-shell">
-      <!-- 液态玻璃背景：柔光色斑 + 噪点，透过毛玻璃面板产生折射层次 -->
+      <!-- 背景：5 段 RGB 渐变由 body 承担；这里只叠加极淡颗粒，与 WebGL paintComposeRT 对应 -->
       <div class="liquid-bg" aria-hidden="true">
-        <span class="blob blob-a"></span>
-        <span class="blob blob-b"></span>
-        <span class="blob blob-c"></span>
-        <span class="blob blob-d"></span>
         <span class="glass-noise"></span>
       </div>
 
