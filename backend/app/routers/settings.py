@@ -94,6 +94,13 @@ def _snapshot() -> dict:
         "mode": "online" if configured else "offline",
         "presets": LLM_PRESETS,
         "settings_file": str(runtime_settings_path()),
+        # 系统信息（只读，供设置页「系统信息」展示）
+        "app_name": settings.app_name,
+        "app_version": settings.app_version,
+        "data_dir": str(settings.data_dir),
+        "embed_mode": settings.embed_mode,
+        "embed_model_dir": settings.embed_model_dir,
+        "hybrid_weights": {"vector": settings.hybrid_vector_weight, "bm25": settings.hybrid_bm25_weight},
     }
 
 

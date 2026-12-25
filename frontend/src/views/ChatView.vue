@@ -3,16 +3,16 @@
     <div class="chat-top">
       <div class="chat-top-title">
         <span class="chat-dot" :class="{ off: backendOffline }"></span>
-        智能问答
+        {{ t('chat.title') }}
         <span class="chat-top-sub">{{ currentTitle }}</span>
       </div>
       <div style="display: flex; gap: 8px; align-items: center">
-        <el-tag v-if="streaming" type="success" effect="plain" size="small">生成中…</el-tag>
-        <el-tag v-if="backendOffline" type="danger" effect="plain" size="small">后端未连接</el-tag>
+        <el-tag v-if="streaming" type="success" effect="plain" size="small">{{ t('chat.generating') }}</el-tag>
+        <el-tag v-if="backendOffline" type="danger" effect="plain" size="small">{{ t('chat.backendOffline') }}</el-tag>
         <el-tag v-else-if="!llmConfigured" type="warning" effect="plain" size="small">
-          {{ demoMode ? '离线演示模式（未配置大模型）' : '未配置大模型' }}
+          {{ demoMode ? t('chat.demoNoModel') : t('chat.noModel') }}
         </el-tag>
-        <el-tag v-else type="success" effect="plain" size="small">混合检索 · 证据可溯源</el-tag>
+        <el-tag v-else type="success" effect="plain" size="small">{{ t('chat.onlineTag') }}</el-tag>
       </div>
     </div>
 
@@ -22,13 +22,10 @@
         <div v-if="!messages.length" class="hero">
           <div class="hero-badge">
             <el-icon><DataAnalysis /></el-icon>
-            基于文献证据的鱼类保护问答
+            {{ t('chat.heroBadge') }}
           </div>
-          <h2>问一问金沙江的鱼</h2>
-          <p>
-            每个回答都会附上来源文献与原文片段（证据卡）；检索不到依据时，助手会明确回答
-            「现有知识库中未包含相关内容」，而不是编造答案。
-          </p>
+          <h2>{{ t('chat.heroTitle') }}</h2>
+          <p>{{ t('chat.heroDesc') }}</p>
           <div class="hero-samples">
             <div v-for="q in samples" :key="q" class="sample-card" @click="send(q)">
               <el-icon><ChatLineSquare /></el-icon>
@@ -36,10 +33,10 @@
             </div>
           </div>
           <div class="hero-principles">
-            <span><el-icon><CircleCheck /></el-icon>回答逐句标注 [n] 引用</span>
-            <span><el-icon><CircleCheck /></el-icon>证据卡可展开原文</span>
-            <span><el-icon><CircleCheck /></el-icon>资料不足即拒答</span>
-            <span><el-icon><CircleCheck /></el-icon>数字照抄文献原文</span>
+            <span><el-icon><CircleCheck /></el-icon>{{ t('chat.heroP1') }}</span>
+            <span><el-icon><CircleCheck /></el-icon>{{ t('chat.heroP2') }}</span>
+            <span><el-icon><CircleCheck /></el-icon>{{ t('chat.heroP3') }}</span>
+            <span><el-icon><CircleCheck /></el-icon>{{ t('chat.heroP4') }}</span>
           </div>
         </div>
 
@@ -59,19 +56,19 @@
             </div>
             <div class="msg-main">
               <div class="msg-meta-line">
-                <span>鱼类知识助手</span>
+                <span>{{ t('chat.assistant') }}</span>
                 <span v-if="m.refused" class="refused-tag">
-                  <el-icon><WarningFilled /></el-icon>资料不足 · 已拒答
+                  <el-icon><WarningFilled /></el-icon>{{ t('chat.refused') }}
                 </span>
                 <span v-if="m.answerMode === 'demo' || m.answerMode === 'demo_fallback'" class="demo-tag">
-                  <el-icon><MagicStick /></el-icon>{{ m.answerMode === 'demo_fallback' ? '离线兜底回答' : '离线演示回答' }}
+                  <el-icon><MagicStick /></el-icon>{{ m.answerMode === 'demo_fallback' ? t('chat.demoFallback') : t('chat.demo') }}
                 </span>
               </div>
               <div class="bubble-assistant">
                 <AnswerText v-if="m.content" :content="m.content" :streaming="m.streaming" />
                 <div v-else-if="m.streaming" class="answer" style="color: var(--ink-300); font-size: 13px">
                   <span class="cursor-blink"></span>
-                  <span style="margin-left: 6px">正在检索文献并组织回答…</span>
+                  <span style="margin-left: 6px">{{ t('chat.thinking') }}</span>
                 </div>
 
                 <el-alert
@@ -108,14 +105,14 @@
           type="textarea"
           :autosize="{ minRows: 1, maxRows: 6 }"
           resize="none"
-          placeholder="输入你的问题，例如：圆口铜鱼的产卵场主要分布在哪些江段？"
+          :placeholder="t('chat.placeholder')"
           @keydown="onKeydown"
         />
         <div class="composer-bar">
           <el-select v-model="opt.mode" size="small" class="mini-select" style="width: 112px">
-            <el-option label="混合检索" value="hybrid" />
-            <el-option label="仅向量检索" value="vector" />
-            <el-option label="仅 BM25" value="bm25" />
+            <el-option :label="t('chat.modeHybrid')" value="hybrid" />
+            <el-option :label="t('chat.modeVector')" value="vector" />
+            <el-option :label="t('chat.modeBm25')" value="bm25" />
           </el-select>
           <el-select v-model="opt.top_k" size="small" class="mini-select" style="width: 96px">
             <el-option v-for="k in [3, 5, 8, 10]" :key="k" :label="`Top-${k}`" :value="k" />
@@ -124,16 +121,16 @@
             v-model="opt.tag"
             size="small"
             class="tag-input"
-            placeholder="标签过滤"
+            :placeholder="t('chat.tagFilter')"
             clearable
           />
           <span class="grow"></span>
-          <span class="composer-hint">Enter 发送 · Shift+Enter 换行</span>
+          <span class="composer-hint">{{ t('chat.hint') }}</span>
           <el-button v-if="streaming" type="danger" plain size="small" @click="stop">
-            <el-icon style="margin-right: 3px"><VideoPause /></el-icon>停止
+            <el-icon style="margin-right: 3px"><VideoPause /></el-icon>{{ t('chat.stop') }}
           </el-button>
           <el-button v-else type="primary" size="small" :disabled="!draft.trim()" @click="send()">
-            <el-icon style="margin-right: 3px"><Promotion /></el-icon>发送
+            <el-icon style="margin-right: 3px"><Promotion /></el-icon>{{ t('chat.send') }}
           </el-button>
         </div>
       </div>
@@ -148,16 +145,12 @@ import { api, streamChat } from '../api'
 import { store, refreshSessions } from '../store'
 import AnswerText from '../components/AnswerText.vue'
 import EvidenceCards from '../components/EvidenceCards.vue'
+import { t } from '../i18n'
 
 const REFUSAL_MARK = '现有知识库中未包含相关内容'
 const DEMO_MARK = '（离线演示模式'
 
-const samples = [
-  '圆口铜鱼主要分布在金沙江哪些河段？',
-  '裂腹鱼和圆口铜鱼的产卵场环境有什么区别？',
-  '现有资料里对圆口铜鱼产卵场水温有哪些记录？',
-  '金沙江特有鱼类面临哪些主要威胁？',
-]
+const samples = computed(() => t('chat.samples'))
 
 const bodyRef = ref(null)
 const draft = ref('')
@@ -172,7 +165,7 @@ let abortCtrl = null
 let loadedId = null
 
 const currentTitle = computed(() => {
-  if (!store.currentSessionId) return '新对话'
+  if (!store.currentSessionId) return t('chat.newChatTitle')
   const s = store.sessions.find((x) => x.id === store.currentSessionId)
   return s ? s.title : ''
 })
@@ -231,7 +224,7 @@ async function loadSession(id) {
   } catch (e) {
     messages.value = []
     loadedId = null
-    ElMessage.error(e.message || '加载会话失败')
+    ElMessage.error(e.message || t('chat.loadSessionFail'))
   }
 }
 
@@ -311,7 +304,7 @@ async function send(preset) {
           msg.streaming = false
           scrollBottom()
         } else if (event === 'error') {
-          msg.error = data.detail || '生成失败，请稍后重试'
+          msg.error = data.detail || t('chat.generateFail')
           msg.streaming = false
         }
       },
@@ -319,9 +312,9 @@ async function send(preset) {
     )
   } catch (e) {
     if (e && e.name === 'AbortError') {
-      if (!msg.content) msg.error = '已停止生成'
+      if (!msg.content) msg.error = t('chat.stopped')
     } else {
-      msg.error = (e && e.message) || '请求失败，请确认后端已启动'
+      msg.error = (e && e.message) || t('chat.requestFail')
     }
     msg.streaming = false
   } finally {

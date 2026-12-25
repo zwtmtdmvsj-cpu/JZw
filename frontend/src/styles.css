@@ -1743,3 +1743,229 @@ a {
     padding-top: 0;
   }
 }
+
+/* ==========================================================================
+   设置页 v2：分区标签（通用 / 大模型 API / 系统信息 / 说明）+ 语言切换
+   ========================================================================== */
+
+.head-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.settings-col {
+  max-width: 960px;
+}
+
+.settings-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.42);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight), var(--glass-shadow-sm);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+}
+
+.settings-tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  color: var(--ink-500);
+  transition: color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease;
+}
+
+.settings-tab:hover {
+  color: var(--ink-900);
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.settings-tab:active {
+  transform: scale(0.97);
+}
+
+.settings-tab.active {
+  color: var(--brand-900);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.94), rgba(255, 255, 255, 0.66));
+  box-shadow: 0 4px 14px rgba(12, 58, 48, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.settings-tab .el-icon {
+  font-size: 15px;
+}
+
+.settings-panel {
+  animation: settings-panel-in 0.22s ease;
+}
+
+@keyframes settings-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.form-section {
+  padding: 2px 0;
+}
+
+.form-section + .form-section {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px dashed rgba(20, 60, 50, 0.12);
+}
+
+.form-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--brand-700);
+}
+
+.form-section-title::before {
+  content: '';
+  width: 5px;
+  height: 14px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--brand-500), var(--brand-300));
+}
+
+.readonly-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-700);
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-highlight);
+}
+
+.readonly-pill .el-icon {
+  color: var(--brand-500);
+  font-size: 16px;
+}
+
+/* 语言单选：胶囊分段控件（覆盖 Element Plus 默认的方角连体样式） */
+.lang-radio {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.lang-radio .el-radio-button__inner {
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: var(--glass-highlight);
+  padding: 8px 20px;
+  font-weight: 600;
+  color: var(--ink-700);
+  transition: all 0.18s ease;
+}
+
+.lang-radio .el-radio-button__inner:hover {
+  color: var(--brand-700);
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.lang-radio .el-radio-button__original-radio:checked + .el-radio-button__inner {
+  background: linear-gradient(160deg, var(--brand-500), var(--brand-700));
+  border-color: transparent !important;
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(18, 107, 87, 0.26);
+}
+
+/* 系统信息 */
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.info-item {
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.46);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: var(--glass-highlight);
+}
+
+.info-item.wide {
+  grid-column: 1 / -1;
+}
+
+.info-label {
+  margin-bottom: 6px;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: var(--ink-500);
+}
+
+.info-value {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.55;
+  color: var(--ink-900);
+  word-break: break-word;
+}
+
+.info-value.mono {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-700);
+  font-family: 'SF Mono', Consolas, 'Cascadia Mono', monospace;
+}
+
+.info-url {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--ink-300);
+  font-family: 'SF Mono', Consolas, 'Cascadia Mono', monospace;
+  word-break: break-all;
+}
+
+@media (max-width: 900px) {
+  .info-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .settings-tabs {
+    border-radius: 22px;
+  }
+
+  .settings-tab {
+    padding: 8px 12px;
+  }
+}

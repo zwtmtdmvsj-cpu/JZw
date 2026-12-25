@@ -34,6 +34,10 @@ def test_get_default_is_offline(client):
     assert data["llm_configured"] is False
     assert data["mode"] == "offline"
     assert any(p["id"] == "deepseek" for p in data["presets"])
+    # 系统信息字段（设置页「系统信息」展示）
+    assert data["app_version"]
+    assert data["data_dir"]
+    assert data["hybrid_weights"] == {"vector": 0.5, "bm25": 0.5}
 
 
 def test_put_saves_and_masks_key(client, tmp_path):

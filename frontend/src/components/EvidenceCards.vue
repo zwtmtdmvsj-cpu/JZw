@@ -2,7 +2,7 @@
   <div v-if="cards.length" class="evidence">
     <button class="evidence-toggle" @click="open = !open">
       <el-icon><Document /></el-icon>
-      证据卡 · 共 {{ cards.length }} 条
+      {{ t('evidence.title', { n: cards.length }) }}
       <el-icon><ArrowDown v-if="!open" /><ArrowUp v-else /></el-icon>
     </button>
     <div v-if="open" class="evidence-grid">
@@ -14,20 +14,20 @@
       >
         <div class="ev-head">
           <span class="ev-ref">[{{ c.ref || i + 1 }}]</span>
-          <span class="ev-file">{{ c.filename || '未知来源' }}</span>
+          <span class="ev-file">{{ c.filename || t('evidence.unknown') }}</span>
         </div>
         <div class="ev-meta">
-          <span v-if="c.page > 0" class="ev-pill">第 {{ c.page }} 页</span>
+          <span v-if="c.page > 0" class="ev-pill">{{ t('evidence.page', { page: c.page }) }}</span>
           <span v-if="c.tag" class="ev-pill">{{ c.tag }}</span>
           <span v-if="c.score !== undefined && c.score !== null" class="ev-pill">
-            相关度 {{ Number(c.score).toFixed(3) }}
+            {{ t('evidence.score', { v: Number(c.score).toFixed(3) }) }}
           </span>
           <span v-if="c.chunk_index !== undefined && c.chunk_index !== null" class="ev-pill">
-            片段 #{{ c.chunk_index }}
+            {{ t('evidence.chunk', { n: c.chunk_index }) }}
           </span>
         </div>
-        <div class="ev-text">{{ c.text || c.snippet || '（无片段文本）' }}</div>
-        <button class="ev-more" @click="toggle(i)">{{ expanded.has(i) ? '收起' : '展开原文' }}</button>
+        <div class="ev-text">{{ c.text || c.snippet || t('evidence.empty') }}</div>
+        <button class="ev-more" @click="toggle(i)">{{ expanded.has(i) ? t('evidence.collapse') : t('evidence.expand') }}</button>
       </div>
     </div>
   </div>
@@ -35,6 +35,7 @@
 
 <script setup>
 import { computed, reactive, watch } from 'vue'
+import { t } from '../i18n'
 
 const props = defineProps({
   items: { type: Array, default: () => [] },

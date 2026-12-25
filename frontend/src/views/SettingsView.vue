@@ -2,20 +2,44 @@
   <div class="chat-page">
     <div class="page-head">
       <div>
-        <h1 class="page-title">设置</h1>
-        <p class="page-desc">配置大模型 API（任意 OpenAI 兼容接口），保存后立即生效；也可随时切回离线演示模式</p>
+        <h1 class="page-title">{{ t('settings.title') }}</h1>
+        <p class="page-desc">{{ t('settings.desc') }}</p>
       </div>
-      <div style="display: flex; gap: 8px">
+      <div class="head-tools">
+        <el-dropdown trigger="click" @command="changeLang">
+          <el-button round>
+            <el-icon style="margin-right: 4px"><Switch /></el-icon>{{ currentLang.label }}
+            <el-icon style="margin-left: 2px"><ArrowDown /></el-icon>
+          </el-button>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item
+                v-for="l in SUPPORTED_LANGS"
+                :key="l.value"
+                :command="l.value"
+                :disabled="l.value === locale"
+              >
+                {{ l.label }}
+              </el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
         <el-button :loading="loading" @click="load">
-          <el-icon style="margin-right: 4px"><Refresh /></el-icon>刷新
+          <el-icon style="margin-right: 4px"><Refresh /></el-icon>{{ t('settings.refresh') }}
         </el-button>
       </div>
     </div>
 
     <div class="kb-scroll">
       <div class="kb-col settings-col">
-        <el-alert v-if="loadError" type="error" :closable="false" show-icon :title="`无法读取设置：${loadError}`">
-          <template #default>请确认后端服务正在运行，然后点击右上角「刷新」。</template>
+        <el-alert
+          v-if="loadError"
+          type="error"
+          :closable="false"
+          show-icon
+          :title="t('settings.loadErrorTitle', { err: loadError })"
+        >
+          <template #default>{{ t('settings.loadErrorHint') }}</template>
         </el-alert>
 
         <!-- 当前状态 -->
@@ -25,147 +49,209 @@
               <el-icon><Connection /></el-icon>
             </div>
             <div>
-              <div class="stat-value">{{ online ? '在线大模型' : '离线演示' }}</div>
-              <div class="stat-label">{{ online ? '当前回答模式：调用大模型生成' : '当前回答模式：不调用大模型，抽取原文作答' }}</div>
+              <div class="stat-value">{{ online ? t('settings.statOnline') : t('settings.statOffline') }}</div>
+              <div class="stat-label">{{ online ? t('settings.statOnlineSub') : t('settings.statOfflineSub') }}</div>
             </div>
           </div>
           <div class="stat-card">
             <div class="stat-icon blue"><el-icon><Cpu /></el-icon></div>
             <div>
-              <div class="stat-value" style="font-size: 18px">{{ saved.llm_model || '未配置' }}</div>
-              <div class="stat-label">当前模型</div>
+              <div class="stat-value" style="font-size: 18px">{{ saved.llm_model || t('settings.notSet') }}</div>
+              <div class="stat-label">{{ t('settings.statModel') }}</div>
             </div>
           </div>
           <div class="stat-card">
             <div class="stat-icon amber"><el-icon><Key /></el-icon></div>
             <div>
               <div class="stat-value" style="font-size: 18px">
-                {{ saved.llm_api_key_set ? saved.llm_api_key_masked : '未配置' }}
+                {{ saved.llm_api_key_set ? saved.llm_api_key_masked : t('settings.notSet') }}
               </div>
-              <div class="stat-label">API Key（仅显示掩码）</div>
+              <div class="stat-label">{{ t('settings.statKey') }}</div>
             </div>
           </div>
         </div>
 
-        <!-- 大模型配置 -->
-        <div class="panel">
+        <!-- 分区切换：通用 / 大模型 API / 系统信息 / 说明 -->
+        <div class="settings-tabs" role="tablist">
+          <button
+            v-for="tab in tabs"
+            :key="tab.id"
+            type="button"
+            role="tab"
+            class="settings-tab"
+            :class="{ active: activeTab === tab.id }"
+            :aria-selected="activeTab === tab.id"
+            @click="activeTab = tab.id"
+          >
+            <el-icon><component :is="tab.icon" /></el-icon>
+            <span>{{ t(tab.label) }}</span>
+          </button>
+        </div>
+
+        <!-- 通用 -->
+        <div v-if="activeTab === 'general'" class="panel settings-panel" role="tabpanel">
           <div class="panel-head">
             <div>
               <div class="panel-title">
-                <el-icon><Setting /></el-icon>大模型 API 配置
+                <el-icon><Setting /></el-icon>{{ t('settings.generalTitle') }}
               </div>
-              <div class="panel-sub">支持任意 OpenAI 兼容接口（/chat/completions）；密钥只保存在本机，页面不回显明文</div>
+              <div class="panel-sub">{{ t('settings.generalSub') }}</div>
             </div>
-            <el-tag :type="online ? 'success' : 'warning'" effect="plain" round>
-              {{ online ? '在线模式' : '离线模式' }}
-            </el-tag>
           </div>
 
           <div class="form-grid">
             <div class="form-row">
-              <label class="form-label">服务商预设</label>
+              <label class="form-label">{{ t('settings.language') }}</label>
               <div class="form-ctl">
-                <el-select
-                  v-model="presetId"
-                  placeholder="选择服务商，自动填入接口地址与模型"
-                  style="width: 100%"
-                  @change="onPresetChange"
-                >
-                  <el-option v-for="p in presets" :key="p.id" :label="p.label" :value="p.id" />
-                </el-select>
-                <div class="form-hint">
-                  选择预设只会填写「接口地址 + 模型名称」，不会改动密钥；国内服务商多数需自备账号与密钥。
-                </div>
-                <div v-if="currentPreset && currentPreset.key_url" class="form-hint">
-                  获取密钥：<a :href="currentPreset.key_url" target="_blank" rel="noopener" class="ext-link">{{ currentPreset.key_url }}</a>
-                </div>
+                <el-radio-group v-model="langChoice" class="lang-radio" @change="changeLang">
+                  <el-radio-button v-for="l in SUPPORTED_LANGS" :key="l.value" :value="l.value">
+                    {{ l.label }}
+                  </el-radio-button>
+                </el-radio-group>
+                <div class="form-hint">{{ t('settings.languageHint') }}</div>
               </div>
             </div>
 
             <div class="form-row">
-              <label class="form-label">接口地址 Base URL</label>
+              <label class="form-label">{{ t('settings.theme') }}</label>
               <div class="form-ctl">
-                <el-input v-model="form.llm_base_url" placeholder="https://api.deepseek.com/v1" clearable maxlength="300" />
-                <div class="form-hint">
-                  填到 <code>/v1</code> 这一级即可，系统会自动拼接 <code>/chat/completions</code>。
+                <div class="readonly-pill">
+                  <el-icon><Sunny /></el-icon>
+                  <span>{{ t('settings.themeValue') }}</span>
+                </div>
+                <div class="form-hint">{{ t('settings.themeHint') }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 大模型 API -->
+        <div v-if="activeTab === 'llm'" class="panel settings-panel" role="tabpanel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">
+                <el-icon><Cpu /></el-icon>{{ t('settings.llmTitle') }}
+              </div>
+              <div class="panel-sub">{{ t('settings.llmSub') }}</div>
+            </div>
+            <el-tag :type="online ? 'success' : 'warning'" effect="plain" round>
+              {{ online ? t('settings.tagOnline') : t('settings.tagOffline') }}
+            </el-tag>
+          </div>
+
+          <div class="form-section">
+            <div class="form-section-title">{{ t('settings.groupConnection') }}</div>
+            <div class="form-grid">
+              <div class="form-row">
+                <label class="form-label">{{ t('settings.presetLabel') }}</label>
+                <div class="form-ctl">
+                  <el-select
+                    v-model="presetId"
+                    :placeholder="t('settings.presetPlaceholder')"
+                    style="width: 100%"
+                    @change="onPresetChange"
+                  >
+                    <el-option
+                      v-for="p in presets"
+                      :key="p.id"
+                      :label="presetLabel(p)"
+                      :value="p.id"
+                    />
+                  </el-select>
+                  <div class="form-hint">{{ t('settings.presetHint') }}</div>
+                  <div v-if="currentPreset && currentPreset.key_url" class="form-hint">
+                    {{ t('settings.keyUrl') }}
+                    <a :href="currentPreset.key_url" target="_blank" rel="noopener" class="ext-link">{{ currentPreset.key_url }}</a>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <label class="form-label">{{ t('settings.baseUrl') }}</label>
+                <div class="form-ctl">
+                  <el-input v-model="form.llm_base_url" placeholder="https://api.deepseek.com/v1" clearable maxlength="300" />
+                  <div class="form-hint">{{ t('settings.baseUrlHint') }}</div>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <label class="form-label">{{ t('settings.apiKey') }}</label>
+                <div class="form-ctl">
+                  <div class="key-line">
+                    <el-input
+                      v-model="form.llm_api_key"
+                      type="password"
+                      show-password
+                      autocomplete="off"
+                      maxlength="400"
+                      :placeholder="saved.llm_api_key_set
+                        ? t('settings.keyPlaceholderSaved', { mask: saved.llm_api_key_masked })
+                        : t('settings.keyPlaceholderEmpty')"
+                    />
+                    <el-button
+                      v-if="saved.llm_api_key_set && !clearKey"
+                      text
+                      type="danger"
+                      @click="onClearKey"
+                    >{{ t('settings.clearKey') }}</el-button>
+                    <el-button v-if="clearKey" text @click="clearKey = false">{{ t('settings.undoClear') }}</el-button>
+                  </div>
+                  <div v-if="clearKey" class="form-hint danger">{{ t('settings.clearHint') }}</div>
+                  <div v-else class="form-hint">{{ t('settings.keyHint') }}</div>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <label class="form-label">{{ t('settings.model') }}</label>
+                <div class="form-ctl">
+                  <el-input v-model="form.llm_model" placeholder="deepseek-chat" clearable maxlength="120" />
+                  <div class="form-hint">{{ t('settings.modelHint') }}</div>
                 </div>
               </div>
             </div>
+          </div>
 
-            <div class="form-row">
-              <label class="form-label">API Key</label>
-              <div class="form-ctl">
-                <div class="key-line">
-                  <el-input
-                    v-model="form.llm_api_key"
-                    type="password"
-                    show-password
-                    autocomplete="off"
-                    maxlength="400"
-                    :placeholder="saved.llm_api_key_set ? `已保存 ${saved.llm_api_key_masked}，留空表示不修改` : '粘贴您的 API Key，如 sk-...'"
+          <div class="form-section">
+            <div class="form-section-title">{{ t('settings.groupGeneration') }}</div>
+            <div class="form-grid">
+              <div class="form-row">
+                <label class="form-label">{{ t('settings.temperature') }}</label>
+                <div class="form-ctl">
+                  <el-input-number
+                    v-model="form.llm_temperature"
+                    :min="0"
+                    :max="2"
+                    :step="0.1"
+                    :precision="1"
+                    controls-position="right"
+                    style="width: 180px"
                   />
-                  <el-button
-                    v-if="saved.llm_api_key_set && !clearKey"
-                    text
-                    type="danger"
-                    @click="onClearKey"
-                  >清除密钥</el-button>
-                  <el-button v-if="clearKey" text @click="clearKey = false">撤销清除</el-button>
-                </div>
-                <div v-if="clearKey" class="form-hint danger">保存后将清除本机已保存的密钥，回答切回离线演示模式。</div>
-                <div v-else class="form-hint">
-                  留空表示沿用已保存的密钥；密钥保存在本机数据目录的 <code>settings.json</code>，接口只返回掩码。
+                  <div class="form-hint">{{ t('settings.temperatureHint') }}</div>
                 </div>
               </div>
-            </div>
 
-            <div class="form-row">
-              <label class="form-label">模型名称</label>
-              <div class="form-ctl">
-                <el-input v-model="form.llm_model" placeholder="deepseek-chat" clearable maxlength="120" />
-                <div class="form-hint">
-                  例如 <code>deepseek-chat</code>、<code>qwen-plus</code>、<code>glm-4-flash</code>、<code>gpt-4o-mini</code>。
+              <div class="form-row">
+                <label class="form-label">{{ t('settings.fallback') }}</label>
+                <div class="form-ctl">
+                  <div class="switch-line">
+                    <el-switch v-model="form.demo_mode" />
+                    <span>{{ t('settings.fallbackLabel') }}</span>
+                  </div>
+                  <div class="form-hint">{{ t('settings.fallbackHint') }}</div>
                 </div>
-              </div>
-            </div>
-
-            <div class="form-row">
-              <label class="form-label">温度 Temperature</label>
-              <div class="form-ctl">
-                <el-input-number
-                  v-model="form.llm_temperature"
-                  :min="0"
-                  :max="2"
-                  :step="0.1"
-                  :precision="1"
-                  controls-position="right"
-                  style="width: 180px"
-                />
-                <div class="form-hint">0 更稳定、2 更发散；知识库问答建议 0.2–0.4。</div>
-              </div>
-            </div>
-
-            <div class="form-row">
-              <label class="form-label">离线兜底</label>
-              <div class="form-ctl">
-                <div class="switch-line">
-                  <el-switch v-model="form.demo_mode" />
-                  <span>大模型未配置或调用失败（欠费、限流、断网）时，自动降级为离线抽取式回答</span>
-                </div>
-                <div class="form-hint">关闭后，未配置密钥或大模型失败将直接提示错误，不再降级。</div>
               </div>
             </div>
           </div>
 
           <div class="form-actions">
             <el-button :loading="testing" @click="onTest">
-              <el-icon style="margin-right: 4px"><Promotion /></el-icon>测试连接
+              <el-icon style="margin-right: 4px"><Promotion /></el-icon>{{ t('settings.test') }}
             </el-button>
             <el-button type="primary" :loading="saving" @click="onSave">
-              <el-icon style="margin-right: 4px"><Check /></el-icon>保存设置
+              <el-icon style="margin-right: 4px"><Check /></el-icon>{{ t('settings.save') }}
             </el-button>
-            <el-button :disabled="saving || testing" @click="resetForm">还原为已保存</el-button>
-            <span v-if="dirty" class="dirty-tip">有未保存的修改</span>
+            <el-button :disabled="saving || testing" @click="resetForm">{{ t('settings.reset') }}</el-button>
+            <span v-if="dirty" class="dirty-tip">{{ t('settings.dirty') }}</span>
           </div>
 
           <el-alert
@@ -180,20 +266,74 @@
           </el-alert>
         </div>
 
-        <!-- 说明 -->
-        <div class="panel">
+        <!-- 系统信息 -->
+        <div v-if="activeTab === 'system'" class="panel settings-panel" role="tabpanel">
           <div class="panel-head">
             <div>
               <div class="panel-title">
-                <el-icon><InfoFilled /></el-icon>说明
+                <el-icon><Monitor /></el-icon>{{ t('settings.systemTitle') }}
+              </div>
+              <div class="panel-sub">{{ t('settings.systemSub') }}</div>
+            </div>
+          </div>
+
+          <div class="info-grid">
+            <div class="info-item">
+              <div class="info-label">{{ t('settings.infoApp') }}</div>
+              <div class="info-value">{{ locale === 'en' ? t('app.title') : (saved.app_name || '—') }}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">{{ t('settings.infoVersion') }}</div>
+              <div class="info-value">{{ saved.app_version || '—' }}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">{{ t('settings.infoMode') }}</div>
+              <div class="info-value">{{ online ? t('settings.modeOnline') : t('settings.modeOffline') }}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">{{ t('settings.infoModel') }}</div>
+              <div class="info-value">{{ saved.llm_model || t('settings.notSet') }}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">{{ t('settings.infoEmbed') }}</div>
+              <div class="info-value">{{ embedText }}</div>
+            </div>
+            <div class="info-item">
+              <div class="info-label">{{ t('settings.infoRetrieval') }}</div>
+              <div class="info-value">{{ retrievalText }}</div>
+            </div>
+            <div class="info-item wide">
+              <div class="info-label">{{ t('settings.infoDataDir') }}</div>
+              <div class="info-value mono">{{ saved.data_dir || '—' }}</div>
+            </div>
+            <div class="info-item wide">
+              <div class="info-label">{{ t('settings.infoSettingsFile') }}</div>
+              <div class="info-value mono">{{ saved.settings_file || '—' }}</div>
+            </div>
+            <div class="info-item wide">
+              <div class="info-label">{{ t('settings.infoDocs') }}</div>
+              <div class="info-value">
+                <a :href="docsUrl" target="_blank" rel="noopener" class="ext-link">{{ t('settings.openDocs') }}</a>
+                <span class="info-url">{{ docsUrl }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 说明 -->
+        <div v-if="activeTab === 'about'" class="panel settings-panel" role="tabpanel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">
+                <el-icon><InfoFilled /></el-icon>{{ t('settings.aboutTitle') }}
               </div>
             </div>
           </div>
           <ul class="settings-tips">
-            <li>保存后<strong>立即生效</strong>，无需重启软件；回到「智能问答」页，顶部状态会自动切换为「在线大模型」或「离线演示模式」。</li>
-            <li>界面保存的配置写在数据目录的 <code>settings.json</code>（桌面版为 <code>JZwDesk\data\settings.json</code>），<strong>优先于 .env</strong>；桌面版同目录的 <code>.env</code> 仍可作为首次启动时的初始值。</li>
-            <li>离线演示模式不调用任何大模型：直接从混合检索命中的原文片段中抽取最相关的 1–3 句并标注 <code>[n]</code> 来源；证据不足仍会拒答，但无法识别「资料里没有这个具体数字」这类问题。</li>
-            <li>密钥只保存在本机，请勿把 <code>JZwDesk</code> 文件夹连同 <code>.env</code> 或 <code>data</code> 分发给他人；「测试连接」会产生一次极小的模型调用费用。</li>
+            <li>{{ t('settings.tip1') }}</li>
+            <li>{{ t('settings.tip2') }}</li>
+            <li>{{ t('settings.tip3') }}</li>
+            <li>{{ t('settings.tip4') }}</li>
           </ul>
         </div>
       </div>
@@ -202,14 +342,24 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api } from '../api'
+import { SUPPORTED_LANGS, locale, setLocale, t } from '../i18n'
 
+const tabs = [
+  { id: 'general', label: 'settings.tabGeneral', icon: 'Setting' },
+  { id: 'llm', label: 'settings.tabLlm', icon: 'Cpu' },
+  { id: 'system', label: 'settings.tabSystem', icon: 'Monitor' },
+  { id: 'about', label: 'settings.tabAbout', icon: 'InfoFilled' },
+]
+
+const activeTab = ref('general')
 const loading = ref(false)
 const saving = ref(false)
 const testing = ref(false)
 const loadError = ref('')
+const langChoice = ref(locale.value)
 
 const saved = reactive({
   llm_base_url: '',
@@ -220,6 +370,13 @@ const saved = reactive({
   demo_mode: true,
   llm_configured: false,
   mode: 'offline',
+  app_name: '',
+  app_version: '',
+  data_dir: '',
+  settings_file: '',
+  embed_mode: 'onnx',
+  embed_model_dir: '',
+  hybrid_weights: { vector: 0.5, bm25: 0.5 },
 })
 const presets = ref([])
 const presetId = ref('')
@@ -236,6 +393,18 @@ const form = reactive({
 
 const online = computed(() => saved.mode === 'online')
 const currentPreset = computed(() => presets.value.find((p) => p.id === presetId.value) || null)
+const currentLang = computed(() => SUPPORTED_LANGS.find((l) => l.value === locale.value) || SUPPORTED_LANGS[0])
+const docsUrl = computed(() => `${window.location.origin}/docs`)
+
+const embedText = computed(() => {
+  if (saved.embed_mode === 'onnx' || !saved.embed_mode) return t('settings.embedOnnx')
+  return `${saved.embed_mode}${saved.embed_model_dir ? ' · ' + saved.embed_model_dir : ''}`
+})
+const retrievalText = computed(() => {
+  const w = saved.hybrid_weights || {}
+  const fmt = (n) => Number(n ?? 0.5).toFixed(1)
+  return t('settings.retrievalHybrid', { vw: fmt(w.vector), bw: fmt(w.bm25) })
+})
 
 const dirty = computed(() => (
   form.llm_base_url.trim() !== saved.llm_base_url
@@ -249,9 +418,19 @@ const dirty = computed(() => (
 const testTitle = computed(() => {
   const r = testResult.value
   if (!r) return ''
-  if (r.ok) return `连接成功（耗时 ${r.latency_ms ?? '-'} ms）`
-  return '连接失败'
+  if (r.ok) return t('settings.testOkTitle', { ms: r.latency_ms ?? '-' })
+  return t('settings.testFailTitle')
 })
+
+watch(locale, (v) => {
+  langChoice.value = v
+})
+
+function presetLabel(p) {
+  const key = `settings.preset.${p.id}`
+  const text = t(key)
+  return text === key ? p.label : text
+}
 
 function detectPreset() {
   const hit = presets.value.find((p) => p.id !== 'custom' && p.base_url && p.base_url === saved.llm_base_url)
@@ -278,6 +457,13 @@ function apply(data) {
   saved.demo_mode = data.demo_mode !== false
   saved.llm_configured = !!data.llm_configured
   saved.mode = data.mode || 'offline'
+  saved.app_name = data.app_name || ''
+  saved.app_version = data.app_version || ''
+  saved.data_dir = data.data_dir || ''
+  saved.settings_file = data.settings_file || ''
+  saved.embed_mode = data.embed_mode || 'onnx'
+  saved.embed_model_dir = data.embed_model_dir || ''
+  saved.hybrid_weights = data.hybrid_weights || { vector: 0.5, bm25: 0.5 }
   presets.value = data.presets || []
   resetForm()
 }
@@ -288,10 +474,16 @@ async function load() {
   try {
     apply(await api.getSettings())
   } catch (e) {
-    loadError.value = e.message || '请求失败'
+    loadError.value = e.message || 'request failed'
   } finally {
     loading.value = false
   }
+}
+
+function changeLang(v) {
+  if (!v || v === locale.value) return
+  setLocale(v)
+  ElMessage.success(t('settings.languageChanged'))
 }
 
 function onPresetChange(id) {
@@ -327,7 +519,7 @@ async function onTest() {
       llm_model: form.llm_model.trim(),
     })
   } catch (e) {
-    testResult.value = { ok: false, message: e.message || '测试失败' }
+    testResult.value = { ok: false, message: e.message || t('settings.testFallbackFail') }
   } finally {
     testing.value = false
   }
@@ -338,9 +530,9 @@ async function onSave() {
   try {
     const data = await api.saveSettings(buildPayload())
     apply(data)
-    ElMessage.success(data.mode === 'online' ? '设置已保存，当前为在线大模型模式' : '设置已保存，当前为离线演示模式')
+    ElMessage.success(data.mode === 'online' ? t('settings.toastOnline') : t('settings.toastOffline'))
   } catch (e) {
-    ElMessage.error(e.message || '保存失败')
+    ElMessage.error(e.message || t('settings.saveFail'))
   } finally {
     saving.value = false
   }
